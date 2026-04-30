@@ -1,0 +1,22 @@
+{
+  "name": "pc_oil2wang_backend_v2",
+  "version": "1.0.0",
+  "description": "New Oil2Wang Backend Server on Supabase Edge Functions",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/minato-sama89/pc_Oil2Wang_Backend_v2.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/minato-sama89/pc_Oil2Wang_Backend_v2/issues"
+  },
+  "homepage": "https://github.com/minato-sama89/pc_Oil2Wang_Backend_v2#readme",
+  "devDependencies": {
+    "supabase": "^2.95.6"
+  }
+}
