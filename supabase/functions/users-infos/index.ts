@@ -35,7 +35,7 @@ Deno.serve(async (req) =>
                                                                             .gt("expires_at", new Date().toISOString())
                                                                             .in("target_role", ["all", "user"]);
 
-            if (infoError?.code === "404")
+            if (infoError || !infoData)
             {
                 return new Response(JSON.stringify(
                 {
@@ -67,7 +67,7 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: "Path not found"
+                message: "Invalid HTTP/S method"
             }),
             {
                 status: 405

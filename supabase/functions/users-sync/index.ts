@@ -38,7 +38,7 @@ Deno.serve(async (req) =>
                                                                              .eq("pair_id", user_id)
                                                                              .single()
 
-            if (kioskError?.code === "404")
+            if (kioskError || !kioskData)
             {
                 return new Response(JSON.stringify(
                 {
@@ -81,16 +81,16 @@ Deno.serve(async (req) =>
                 else if (req_id === 1)
                 {
                     const { data: transactionData, error: transactionError } = await supabaseSync.from("transactions")
-                                                                         .select("kiosk_id, \
-                                                                                  created_at, \
-                                                                                  oil_weight, \
-                                                                                  price, \
-                                                                                  status_code")
-                                                                         .eq("acc_id", user_id)
-                                                                         .order("created_at", { ascending: false })
-                                                                         .single();
+                                                                                                 .select("kiosk_id, \
+                                                                                                          created_at, \
+                                                                                                          oil_weight, \
+                                                                                                          price, \
+                                                                                                          status_code")
+                                                                                                 .eq("acc_id", user_id)
+                                                                                                 .order("created_at", { ascending: false })
+                                                                                                 .single();
 
-                    if (transactionError?.code === "404")
+                    if (transactionError || !transactionData)
                     {
                         return new Response(JSON.stringify(
                         {
@@ -147,7 +147,7 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: "Path not found"
+                message: "Invalid HTTP/S method"
             }),
             {
                 status: 405

@@ -68,7 +68,7 @@ Deno.serve(async (req) =>
             {
                 const { data: deleteData, error: deleteError } = await supabaseDelete.auth.admin.deleteUser(accountData.acc_id);
 
-                if (deleteError?.code === "401")
+                if (deleteError || !deleteData)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -92,7 +92,7 @@ Deno.serve(async (req) =>
         {
             return new Response(JSON.stringify(
             {
-                error: "Path not found"
+                error: "Invalid HTTP/S method"
             }),
             {
                 status: 405

@@ -106,7 +106,7 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                error: "Path not found"
+                error: "Invalid HTTP/S method"
             }),
             {
                 status: 405
