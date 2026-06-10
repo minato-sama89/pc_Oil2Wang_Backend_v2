@@ -6,6 +6,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { SensorData } from "./model.ts";
+import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
 {
@@ -13,12 +14,30 @@ Deno.serve(async (req) =>
     {
         return new Response("OK",
         {
-            headers:
-            {
-                "Access-Control-Allow-Origin": "*"
-            }
+            headers: corsHeaders
         });
     }
+
+    const kioskHeader = req.headers.get("X-Kiosk-Token");
+    const userHeader = req.headers.get("X-User-Token");
+
+    if (!kioskHeader || !userHeader)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Missing or invalid authorization header"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const supabaseKiosksGPIO = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
 
     const url = new URL(req.url);
     const kiosk_id = url.searchParams.get("kioskid");
@@ -29,19 +48,14 @@ Deno.serve(async (req) =>
     const gmt_time = new Date();
     const timestamp = gmt_time.getTime() + (8 * 60 * 60 * 1000);
 
-    const supabaseBasic = createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
-
     try
     {
         if (req.method === "GET")
         {
-            const { data: kioskData, error: kioskError } = await supabaseBasic.from("kiosks")
-                                                                              .select("pair_id, sensor_data")
-                                                                              .eq("kiosk_id", kiosk_id)
-                                                                              .single();
+            const { data: kioskData, error: kioskError } = await supabaseKiosksGPIO.from("kiosks")
+                                                                                   .select("pair_id, sensor_data")
+                                                                                   .eq("kiosk_id", kiosk_id)
+                                                                                   .single();
 
             if (kioskError || !kioskData)
             {
@@ -51,7 +65,8 @@ Deno.serve(async (req) =>
                     message: "Data not found" 
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
 
@@ -64,9 +79,9 @@ Deno.serve(async (req) =>
                 ping_time: timestamp
             };
 
-            const { data: kioskData2, error: kioskError2 } = await supabaseBasic.from("kiosks")
-                                                                                .update(updatedGPIO)
-                                                                                .eq("kiosk_id", kiosk_id);
+            const { data: kioskData2, error: kioskError2 } = await supabaseKiosksGPIO.from("kiosks")
+                                                                                     .update(updatedGPIO)
+                                                                                     .eq("kiosk_id", kiosk_id);
 
             if (kioskError2 || !kioskData2)
             {
@@ -76,7 +91,8 @@ Deno.serve(async (req) =>
                     message: "Data not found" 
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
             else
@@ -94,7 +110,8 @@ Deno.serve(async (req) =>
 
                 return new Response(JSON.stringify(response),
                 {
-                    status: 200
+                    status: 200,
+                    headers: corsHeaders
                 });
             }
         }
@@ -106,7 +123,8 @@ Deno.serve(async (req) =>
                 message: "Invalid HTTP/S method"
             }),
             {
-                status: 405
+                status: 405,
+                headers: corsHeaders
             });
         }
     }
@@ -117,10 +135,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: error.message,
+                message: error.message
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
         else
@@ -128,10 +147,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: "Unknown Error",
+                message: "Unknown Error"
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
     }

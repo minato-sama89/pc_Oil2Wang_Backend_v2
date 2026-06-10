@@ -5,6 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
+import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
 {
@@ -12,32 +13,45 @@ Deno.serve(async (req) =>
     {
         return new Response("OK",
         {
-            headers:
-            {
-                "Access-Control-Allow-Origin": "*"
-            }
+            headers: corsHeaders
         });
     }
 
-    const { user_id, kiosk_id, oil_weight, status_code } = await req.json();
+    const kioskHeader = req.headers.get("X-Kiosk-Token");
+    const userHeader = req.headers.get("X-User-Token");
 
-    const supabaseSave = createClient(
+    if (!kioskHeader || !userHeader)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Missing or invalid authorization header"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const supabaseKiosksSave = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
+
+    const { user_id, kiosk_id, oil_weight, status_code } = await req.json();
 
     try
     {
         if (req.method === "POST")
         {
-            const { data: kioskData, error: kioskError } = await supabaseSave.from("kiosks")
-                                                                             .select("price_rate, \
-                                                                                      accumulated_weight, \
-                                                                                      accumulated_credit, \
-                                                                                      transaction_freq, \
-                                                                                      failure_freq")
-                                                                             .eq("kiosk_id", kiosk_id)
-                                                                             .single();
+            const { data: kioskData, error: kioskError } = await supabaseKiosksSave.from("kiosks")
+                                                                                   .select("price_rate, \
+                                                                                            accumulated_weight, \
+                                                                                            accumulated_credit, \
+                                                                                            transaction_freq, \
+                                                                                            failure_freq")
+                                                                                   .eq("kiosk_id", kiosk_id)
+                                                                                   .single();
 
             if (kioskError || !kioskData)
             {
@@ -47,18 +61,19 @@ Deno.serve(async (req) =>
                     message: "Data not found" 
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
 
-            const { data: accountData, error: accountError } = await supabaseSave.from("accounts")
-                                                                                 .select("acc_id, \
-                                                                                          accumulated_weight, \
-                                                                                          accumulated_credit, \
-                                                                                          transaction_freq, \
-                                                                                          failure_freq")
-                                                                                 .eq("legacy_id", user_id)
-                                                                                 .single();
+            const { data: accountData, error: accountError } = await supabaseKiosksSave.from("accounts")
+                                                                                       .select("acc_id, \
+                                                                                                accumulated_weight, \
+                                                                                                accumulated_credit, \
+                                                                                                transaction_freq, \
+                                                                                                failure_freq")
+                                                                                       .eq("legacy_id", user_id)
+                                                                                       .single();
 
             if (accountError || !accountData)
             {
@@ -68,20 +83,21 @@ Deno.serve(async (req) =>
                     message: "Data not found" 
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
 
             const price = oil_weight * kioskData.price_rate;
-            const { data: transactionData, error: transactionError } = await supabaseSave.from("kiosks")
-                                                                                         .insert(
-                                                                                          {
-                                                                                              "user_id": accountData.acc_id,
-                                                                                              "kiosk_id": kiosk_id,
-                                                                                              "oil_weight": oil_weight,
-                                                                                              "price": price.toFixed(2),
-                                                                                              "status_code": status_code
-                                                                                          });
+            const { data: transactionData, error: transactionError } = await supabaseKiosksSave.from("transactions")
+                                                                                               .insert(
+                                                                                               {
+                                                                                                   "user_id": accountData.acc_id,
+                                                                                                   "kiosk_id": kiosk_id,
+                                                                                                   "oil_weight": oil_weight,
+                                                                                                   "price": price.toFixed(2),
+                                                                                                   "status_code": status_code
+                                                                                               });
 
             if (transactionError || !transactionData)
             {
@@ -91,21 +107,22 @@ Deno.serve(async (req) =>
                     message: "Data not found" 
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
 
             if (status_code === 0)
             {
-                const { data: accountData2, error: accountError2 } = await supabaseSave.from("accounts")
-                                                                                       .update(
-                                                                                       {
-                                                                                           "accumlated_weight": accountData.accumulated_weight + oil_weight,
-                                                                                           "accumulated_credit": accountData.accumulated_credit + price,
-                                                                                           "transaction_freq": accountData.transaction_freq + 1
-                                                                                       })
-                                                                                       .eq("legacy_id", user_id)
-                                                                                       .single();
+                const { data: accountData2, error: accountError2 } = await supabaseKiosksSave.from("accounts")
+                                                                                             .update(
+                                                                                             {
+                                                                                                 "accumlated_weight": accountData.accumulated_weight + oil_weight,
+                                                                                                 "accumulated_credit": accountData.accumulated_credit + price,
+                                                                                                 "transaction_freq": accountData.transaction_freq + 1
+                                                                                             })
+                                                                                             .eq("legacy_id", user_id)
+                                                                                             .single();
 
                 if (accountError2 || !accountData2)
                 {
@@ -115,19 +132,20 @@ Deno.serve(async (req) =>
                         message: "Data not found" 
                     }),
                     {
-                        status: 404
+                        status: 404,
+                        headers: corsHeaders
                     });
                 }
 
-                const { data: kioskData2, error: kioskError2 } = await supabaseSave.from("kiosks")
-                                                                                   .update(
-                                                                                   {
-                                                                                       "accumlated_weight": kioskData.accumulated_weight + oil_weight,
-                                                                                       "accumulated_credit": kioskData.accumulated_credit + price,
-                                                                                       "transaction_freq": kioskData.transaction_freq + 1
-                                                                                   })
-                                                                                   .eq("kiosk_id", kiosk_id)
-                                                                                   .single();
+                const { data: kioskData2, error: kioskError2 } = await supabaseKiosksSave.from("kiosks")
+                                                                                         .update(
+                                                                                         {
+                                                                                             "accumlated_weight": kioskData.accumulated_weight + oil_weight,
+                                                                                             "accumulated_credit": kioskData.accumulated_credit + price,
+                                                                                             "transaction_freq": kioskData.transaction_freq + 1
+                                                                                         })
+                                                                                         .eq("kiosk_id", kiosk_id)
+                                                                                         .single();
 
                 if (kioskError2 || !kioskData2)
                 {
@@ -137,7 +155,8 @@ Deno.serve(async (req) =>
                         message: "Data not found" 
                     }),
                     {
-                        status: 404
+                        status: 404,
+                        headers: corsHeaders
                     });
                 }
                 else
@@ -147,19 +166,20 @@ Deno.serve(async (req) =>
                         "status": "OK"
                     }),
                     {
-                        status: 200
+                        status: 200,
+                        headers: corsHeaders
                     });
                 }
             }
             else
             {
-                const { data: accountData2, error: accountError2 } = await supabaseSave.from("accounts")
-                                                                                       .update(
-                                                                                       {
-                                                                                           "failure_freq": accountData.failure_freq + 1
-                                                                                       })
-                                                                                       .eq("legacy_id", user_id)
-                                                                                       .single();
+                const { data: accountData2, error: accountError2 } = await supabaseKiosksSave.from("accounts")
+                                                                                             .update(
+                                                                                             {
+                                                                                                 "failure_freq": accountData.failure_freq + 1
+                                                                                             })
+                                                                                             .eq("legacy_id", user_id)
+                                                                                             .single();
 
                 if (accountError2 || !accountData2)
                 {
@@ -169,17 +189,18 @@ Deno.serve(async (req) =>
                         message: "Data not found" 
                     }),
                     {
-                        status: 404
+                        status: 404,
+                        headers: corsHeaders
                     });
                 }
 
-                const { data: kioskData2, error: kioskError2 } = await supabaseSave.from("kiosks")
-                                                                                   .update(
-                                                                                   {
-                                                                                       "failure_freq": kioskData.failure_freq + 1
-                                                                                   })
-                                                                                   .eq("kiosk_id", kiosk_id)
-                                                                                   .single();
+                const { data: kioskData2, error: kioskError2 } = await supabaseKiosksSave.from("kiosks")
+                                                                                         .update(
+                                                                                         {
+                                                                                             "failure_freq": kioskData.failure_freq + 1
+                                                                                         })
+                                                                                         .eq("kiosk_id", kiosk_id)
+                                                                                         .single();
 
                 if (kioskError2 || !kioskData2)
                 {
@@ -189,7 +210,8 @@ Deno.serve(async (req) =>
                         message: "Data not found" 
                     }),
                     {
-                        status: 404
+                        status: 404,
+                        headers: corsHeaders
                     });
                 }
                 else
@@ -199,7 +221,8 @@ Deno.serve(async (req) =>
                         "status": "OK"
                     }),
                     {
-                        status: 200
+                        status: 200,
+                        headers: corsHeaders
                     });
                 }
             }
@@ -212,7 +235,8 @@ Deno.serve(async (req) =>
                 message: "Invalid HTTP/S method"
             }),
             {
-                status: 405
+                status: 405,
+                headers: corsHeaders
             });
         }
     }
@@ -223,10 +247,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: error.message,
+                message: error.message
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
         else
@@ -234,10 +259,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: "Unknown Error",
+                message: "Unknown Error"
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
     }
