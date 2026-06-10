@@ -6,6 +6,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { UserformsData } from "./model.ts";
+import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
 {
@@ -13,21 +14,88 @@ Deno.serve(async (req) =>
     {
         return new Response("OK",
         {
-            headers:
-            {
-                "Access-Control-Allow-Origin": "*"
-            }
+            headers: corsHeaders
         });
     }
 
-    const { icnum, username, fullname, email, address, phone_number, accno, institution_name } = await req.json();
+    const authHeader = req.headers.get("Authorization");
+
+    if (!authHeader || !authHeader.startsWith("Bearer "))
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Missing or invalid authorization header"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const supabaseUsersUserforms = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+        {
+            global:
+            {
+                headers:
+                {
+                    Authorization: authHeader
+                }
+            }
+        }
+    );
+
+    const { data: authData, error: authError } = await supabaseUsersUserforms.auth.getUser(authHeader.split(" ")[1]);
+
+    if (authError || !authData)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Invalid or expired token"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const { data: authData2, error: authError2 } = await supabaseUsersUserforms.from("accounts")
+                                                                               .select("role")
+                                                                               .eq("acc_id", authData.user.id)
+                                                                               .single();
+
+    if (authError2 || !authData2)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Account not found"
+        }),
+        {
+            status: 403,
+            headers: corsHeaders
+        });
+    }
+
+    if (authData2?.role !== "user")
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Access forbidden"
+        }),
+        {
+            status: 403,
+            headers: corsHeaders
+        });
+    }
+
     const url = new URL(req.url);
     const search_criteria = url.searchParams.get("username") ?? "";
-
-    const supabaseUserforms = createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
+    const { icnum, username, fullname, email, address, phone_number, accno, institution_name } = await req.json();
 
     try
     {
@@ -41,24 +109,25 @@ Deno.serve(async (req) =>
                     message: "Variables not found"
                 }),
                 {
-                    status: 400
+                    status: 400,
+                    headers: corsHeaders
                 });
             }
 
-            const { data: accountData, error: accountError } = await supabaseUserforms.from("accounts")
-                                                                                      .select("legacy_id, \
-                                                                                               full_name, \
-                                                                                               email, \
-                                                                                               address, \
-                                                                                               phone_number, \
-                                                                                               bank_accno, \
-                                                                                               bank_name")
-                                                                                      .match(
-                                                                                       {
-                                                                                           "username": search_criteria,
-                                                                                           "role": "user"
-                                                                                       })
-                                                                                      .single();
+            const { data: accountData, error: accountError } = await supabaseUsersUserforms.from("accounts")
+                                                                                           .select("legacy_id, \
+                                                                                                    full_name, \
+                                                                                                    email, \
+                                                                                                    address, \
+                                                                                                    phone_number, \
+                                                                                                    bank_accno, \
+                                                                                                    bank_name")
+                                                                                           .match(
+                                                                                           {
+                                                                                               username: search_criteria,
+                                                                                               role: "user"
+                                                                                           })
+                                                                                           .single();
 
             if (accountError || !accountData)
             {
@@ -68,7 +137,8 @@ Deno.serve(async (req) =>
                     message: "Data not found"
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
             else
@@ -87,24 +157,25 @@ Deno.serve(async (req) =>
 
                 return new Response(JSON.stringify(response),
                 {
-                    status: 200
+                    status: 200,
+                    headers: corsHeaders
                 });
             }
         }
         else if (req.method === "POST")
         {
-            const { data: accountData, error: userformsError } = await supabaseUserforms.from("accounts")
-                                                                                        .update(
-                                                                                         {
-                                                                                             "legacy_id": icnum,
-                                                                                             "full_name": fullname,
-                                                                                             "email": email,
-                                                                                             "address": address,
-                                                                                             "phone_number": phone_number,
-                                                                                             "bank_accno": accno,
-                                                                                             "bank_name": institution_name
-                                                                                         })
-                                                                                        .eq("username", username);
+            const { data: accountData, error: userformsError } = await supabaseUsersUserforms.from("accounts")
+                                                                                             .update(
+                                                                                             {
+                                                                                                 "legacy_id": icnum,
+                                                                                                 "full_name": fullname,
+                                                                                                 "email": email,
+                                                                                                 "address": address,
+                                                                                                 "phone_number": phone_number,
+                                                                                                 "bank_accno": accno,
+                                                                                                 "bank_name": institution_name
+                                                                                             })
+                                                                                             .eq("username", username);
 
             if (userformsError || !accountData)
             {
@@ -114,14 +185,16 @@ Deno.serve(async (req) =>
                     message: "Invalid data inserted"
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
             else
             {
                 return new Response(JSON.stringify(accountData),
                 {
-                    status: 200
+                    status: 200,
+                    headers: corsHeaders
                 });
             }
         }
@@ -133,7 +206,8 @@ Deno.serve(async (req) =>
                 message: "Invalid HTTP/S method"
             }),
             {
-                status: 405
+                status: 405,
+                headers: corsHeaders
             });
         }
     }
@@ -144,10 +218,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: error.message,
+                message: error.message
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
         else
@@ -155,10 +230,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: "Unknown Error",
+                message: "Unknown Error"
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
     }

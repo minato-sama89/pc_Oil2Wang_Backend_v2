@@ -5,6 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
+import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
 {
@@ -12,27 +13,99 @@ Deno.serve(async (req) =>
     {
         return new Response("OK",
         {
-            headers:
+            headers: corsHeaders
+        });
+    }
+
+    const authHeader = req.headers.get("Authorization");
+
+    if (!authHeader || !authHeader.startsWith("Bearer "))
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Missing or invalid authorization header"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const supabaseUsersReset = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+        {
+            global:
             {
-                "Access-Control-Allow-Origin": "*"
+                headers:
+                {
+                    Authorization: authHeader
+                }
             }
+        }
+    );
+
+    const { data: authData, error: authError } = await supabaseUsersReset.auth.getUser(authHeader.split(" ")[1]);
+
+    if (authError || !authData)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Invalid or expired token"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const { data: authData2, error: authError2 } = await supabaseUsersReset.from("accounts")
+                                                                           .select("role")
+                                                                           .eq("acc_id", authData.user.id)
+                                                                           .single();
+
+    if (authError2 || !authData2)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Account not found"
+        }),
+        {
+            status: 403,
+            headers: corsHeaders
+        });
+    }
+
+    if (authData2?.role !== "user")
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Access forbidden"
+        }),
+        {
+            status: 403,
+            headers: corsHeaders
         });
     }
 
     const { username, oldpassword, newpassword } = await req.json();
-    const supabaseReset = createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
 
     try
     {
         if (req.method === "POST")
         {
-            const { data: accountData, error: accountError } = await supabaseReset.from("accounts")
-                                                                                  .select("email")
-                                                                                  .match({"username": username, "role": "user"})
-                                                                                  .single();
+            const { data: accountData, error: accountError } = await supabaseUsersReset.from("accounts")
+                                                                                       .select("email")
+                                                                                       .match(
+                                                                                       {
+                                                                                           username: username,
+                                                                                           role: "user"
+                                                                                       })
+                                                                                       .single();
 
             if (accountError || !accountData)
             {
@@ -42,11 +115,12 @@ Deno.serve(async (req) =>
                     message: "User not found"
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
 
-            const { data: _loginData, error: loginError } = await supabaseReset.auth.signInWithPassword(
+            const { data: _loginData, error: loginError } = await supabaseUsersReset.auth.signInWithPassword(
             {
                 email: accountData.email,
                 password: oldpassword
@@ -60,12 +134,13 @@ Deno.serve(async (req) =>
                     message: "Invalid username or password" 
                 }),
                 {
-                    status: 401
+                    status: 401,
+                    headers: corsHeaders
                 });
             }
             else
             {
-                const { data: resetData, error: resetError } = await supabaseReset.auth.updateUser(
+                const { data: resetData, error: resetError } = await supabaseUsersReset.auth.updateUser(
                 {
                     password: newpassword
                 });
@@ -78,7 +153,8 @@ Deno.serve(async (req) =>
                         message: "User not found"
                     }),
                     {
-                        status: 404
+                        status: 404,
+                        headers: corsHeaders
                     });
                 }
                 else if (resetError?.code === "same_password" || resetError?.code === "weak_password")
@@ -89,14 +165,16 @@ Deno.serve(async (req) =>
                         message: "New password is too weak or same with old password"
                     }),
                     {
-                        status: 422
+                        status: 422,
+                        headers: corsHeaders
                     });
                 }
                 else
                 {
                     return new Response(JSON.stringify(resetData),
                     {
-                        status: 200
+                        status: 200,
+                        headers: corsHeaders
                     });
                 }
             }
@@ -109,7 +187,8 @@ Deno.serve(async (req) =>
                 error: "Invalid HTTP/S method"
             }),
             {
-                status: 405
+                status: 405,
+                headers: corsHeaders
             });
         }
     }
@@ -120,10 +199,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: error.message,
+                message: error.message
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
         else
@@ -131,10 +211,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: "Unknown Error",
+                message: "Unknown Error"
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
     }

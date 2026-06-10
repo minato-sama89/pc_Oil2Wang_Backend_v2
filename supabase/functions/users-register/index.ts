@@ -5,6 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
+import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
 {
@@ -12,16 +13,16 @@ Deno.serve(async (req) =>
     {
         return new Response("OK",
         {
-            headers: {"Access-Control-Allow-Origin": "*"}
+            headers: corsHeaders
         });
     }
 
-    const { username, password, email } = await req.json();
-
-    const supabaseRegister = createClient(
+    const supabaseUsersRegister = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+        Deno.env.get("SUPABASE_ANON_KEY") ?? ""
     );
+
+    const { username, password, email } = await req.json();
 
     try
     {
@@ -35,11 +36,12 @@ Deno.serve(async (req) =>
                     message: "Variables not found"
                 }),
                 {
-                    status: 400
+                    status: 400,
+                    headers: corsHeaders
                 });
             }
 
-            const { data: registerData, error: registerError } = await supabaseRegister.auth.admin.createUser(
+            const { data: registerData, error: registerError } = await supabaseUsersRegister.auth.admin.createUser(
             {
                 email,
                 password,
@@ -59,7 +61,8 @@ Deno.serve(async (req) =>
                     message: "Username/email already taken"
                 }),
                 {
-                    status: 409
+                    status: 409,
+                    headers: corsHeaders
                 });
             }
             else if (registerError?.code === "weak_password" || registerError?.code === "validation_failed")
@@ -70,14 +73,16 @@ Deno.serve(async (req) =>
                     message: "Registration rejected"
                 }),
                 {
-                    status: 403
+                    status: 403,
+                    headers: corsHeaders
                 });
             }
             else
             {
                 return new Response(JSON.stringify(registerData),
                 {
-                    status: 201
+                    status: 201,
+                    headers: corsHeaders
                 });
             }
         }
@@ -89,7 +94,8 @@ Deno.serve(async (req) =>
                 message: "Invalid HTTP/S method"
             }),
             {
-                status: 405
+                status: 405,
+                headers: corsHeaders
             });
         }
     }
@@ -100,10 +106,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: error.message,
+                message: error.message
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
         else
@@ -111,10 +118,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: "Unknown Error",
+                message: "Unknown Error"
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
     }

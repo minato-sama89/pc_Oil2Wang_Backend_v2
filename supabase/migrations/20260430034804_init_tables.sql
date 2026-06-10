@@ -1,6 +1,6 @@
 -- 1. Create Custom ENUM Types
-CREATE TYPE user_role AS ENUM ('admin', 'owner', 'user');
-CREATE TYPE target_audience AS ENUM ('all', 'user', 'owner');
+CREATE TYPE role_type AS ENUM ('admin', 'owner', 'user');
+CREATE TYPE audience_type AS ENUM ('all', 'user', 'owner');
 
 -- 2. Create ACCOUNTS Table
 CREATE TABLE public.accounts (
@@ -9,7 +9,7 @@ CREATE TABLE public.accounts (
     email TEXT UNIQUE NOT NULL,
     username TEXT UNIQUE NOT NULL,
     full_name TEXT,
-    role user_role DEFAULT 'user',
+    role role_type DEFAULT 'user',
     address TEXT,
     phone_number TEXT,
     bank_accno TEXT,
@@ -62,7 +62,7 @@ CREATE TABLE public.infos (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     starts_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     expires_at TIMESTAMP WITH TIME ZONE,
-    target_role target_audience DEFAULT 'all'
+    audience audience_type DEFAULT 'all'
 );
 
 -- 6. Trigger Function for Auth Sync

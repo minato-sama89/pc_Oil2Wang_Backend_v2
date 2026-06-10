@@ -6,6 +6,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { StatisticsData } from "./model.ts";
+import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
 {
@@ -13,33 +14,100 @@ Deno.serve(async (req) =>
     {
         return new Response("OK",
         {
-            headers:
+            headers: corsHeaders
+        });
+    }
+
+    const authHeader = req.headers.get("Authorization");
+
+    if (!authHeader || !authHeader.startsWith("Bearer "))
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Missing or invalid authorization header"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const supabaseUsersStatistics = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+        {
+            global:
             {
-                "Access-Control-Allow-Origin": "*"
+                headers:
+                {
+                    Authorization: authHeader
+                }
             }
+        }
+    );
+
+    const { data: authData, error: authError } = await supabaseUsersStatistics.auth.getUser(authHeader.split(" ")[1]);
+
+    if (authError || !authData)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Invalid or expired token"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const { data: authData2, error: authError2 } = await supabaseUsersStatistics.from("accounts")
+                                                                                .select("role")
+                                                                                .eq("acc_id", authData.user.id)
+                                                                                .single();
+
+    if (authError2 || !authData2)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Account not found"
+        }),
+        {
+            status: 403,
+            headers: corsHeaders
+        });
+    }
+
+    if (authData2?.role !== "user")
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Access forbidden"
+        }),
+        {
+            status: 403,
+            headers: corsHeaders
         });
     }
 
     const url = new URL(req.url);
     const username = url.searchParams.get("username") ?? "";
 
-    const supabaseStatistics = createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
-
     try
     {
         if (req.method === "GET")
         {
-            const { data: accountData, error: accountError } = await supabaseStatistics.from("accounts")
-                                                                                       .select("legacy_id, \
-                                                                                                accumulated_weight, \
-                                                                                                accumulated_credit, \
-                                                                                                transaction_freq, \
-                                                                                                failure_freq")
-                                                                                       .eq("username", username)
-                                                                                       .single();
+            const { data: accountData, error: accountError } = await supabaseUsersStatistics.from("accounts")
+                                                                                            .select("legacy_id, \
+                                                                                                     accumulated_weight, \
+                                                                                                     accumulated_credit, \
+                                                                                                     transaction_freq, \
+                                                                                                     failure_freq")
+                                                                                            .eq("username", username)
+                                                                                            .single();
 
             if (accountError || !accountData)
             {
@@ -49,7 +117,8 @@ Deno.serve(async (req) =>
                     message: "Data not found" 
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
             else
@@ -66,7 +135,8 @@ Deno.serve(async (req) =>
 
                 return new Response(JSON.stringify(response),
                 {
-                    status: 200
+                    status: 200,
+                    headers: corsHeaders
                 });
             }
         }
@@ -78,7 +148,8 @@ Deno.serve(async (req) =>
                 message: "Invalid HTTP/S method"
             }),
             {
-                status: 405
+                status: 405,
+                headers: corsHeaders
             });
         }
     }
@@ -89,10 +160,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: error.message,
+                message: error.message
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
         else
@@ -100,10 +172,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: "Unknown Error",
+                message: "Unknown Error"
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
     }
