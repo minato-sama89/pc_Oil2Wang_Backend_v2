@@ -1,2 +1,0 @@
-[functions.auth-proxy]
-verify_jwt = false
