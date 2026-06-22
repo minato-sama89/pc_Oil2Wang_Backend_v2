@@ -93,16 +93,16 @@ Deno.serve(async (req) =>
         });
     }
 
-    const url = new URL(req.url);
-    const req_id = parseInt(url.pathname.split("/")[4]);
-    const user_id = url.searchParams.get("appid");
-    const skip = parseInt(url.searchParams.get("skip") ?? "0");
-    const limit = parseInt(url.searchParams.get("limit") ?? "0");
-
     try
     {
         if (req.method === "GET")
         {
+            const url = new URL(req.url);
+            const req_id = parseInt(url.pathname.split("/")[2]);
+            const search_criteria = url.searchParams.get("appid");
+            const skip = parseInt(url.searchParams.get("skip") ?? "0");
+            const limit = parseInt(url.searchParams.get("limit") ?? "0");
+
             if (req_id === 0)
             {
                 const { data: kioskData, error: kioskError } = await supabaseUsersLists.from("kiosks")
@@ -143,12 +143,34 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 1)
             {
+                const { data: accountData, error: accountError } = await supabaseUsersLists.from("accounts")
+                                                                                           .select("acc_id")
+                                                                                           .match(
+                                                                                           {
+                                                                                               legacy_id: search_criteria,
+                                                                                               role: "user"
+                                                                                           })
+                                                                                           .single();
+
+                if (accountError || !accountData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
                 const { data: transactionData, error: transactionError } = await supabaseUsersLists.from("transactions")
                                                                                                    .select("kiosk_id, \
                                                                                                             created_at, \
                                                                                                             oil_weight, \
                                                                                                             price")
-                                                                                                   .eq("acc_id", user_id)
+                                                                                                   .eq("user_id", accountData.acc_id)
                                                                                                    .range(skip, limit);
 
                 if (transactionError || !transactionData)

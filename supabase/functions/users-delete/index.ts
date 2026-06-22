@@ -92,12 +92,25 @@ Deno.serve(async (req) =>
         });
     }
 
-    const { username, password } = await req.json();
-
     try
     {
         if (req.method === "POST")
         {
+            const { username, password } = await req.json();
+
+            if (!username || !password)
+            {
+                return new Response(JSON.stringify(
+                {
+                    status: "Error",
+                    message: "Variables not found"
+                }),
+                {
+                    status: 400,
+                    headers: corsHeaders
+                });
+            }
+
             const { data: accountData, error: accountError } = await supabaseUsersDelete.from("accounts")
                                                                                         .select("acc_id, email")
                                                                                         .match(
@@ -140,7 +153,12 @@ Deno.serve(async (req) =>
             }
             else
             {
-                const { data: deleteData, error: deleteError } = await supabaseUsersDelete.auth.admin.deleteUser(accountData.acc_id);
+                const supabaseAdminDelete = createClient(
+                    Deno.env.get("SUPABASE_URL") ?? "",
+                    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+                );
+
+                const { data: deleteData, error: deleteError } = await supabaseAdminDelete.auth.admin.deleteUser(accountData.acc_id);
 
                 if (deleteError || !deleteData)
                 {
@@ -156,7 +174,11 @@ Deno.serve(async (req) =>
                 }
                 else
                 {
-                    return new Response(JSON.stringify(deleteData),
+                    return new Response(JSON.stringify(
+                    {
+                        status: "OK",
+                        data: deleteData
+                    }),
                     {
                         status: 200,
                         headers: corsHeaders

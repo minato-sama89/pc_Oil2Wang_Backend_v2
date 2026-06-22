@@ -25,8 +25,8 @@ CREATE TABLE public.accounts (
 -- 3. Create KIOSKS Table
 CREATE TABLE public.kiosks (
     kiosk_id TEXT PRIMARY KEY,
-    owner_id UUID REFERENCES public.accounts(acc_id),
-    pair_id UUID REFERENCES public.accounts(acc_id),
+    owner_id UUID REFERENCES public.accounts(acc_id) ON DELETE SET NULL,
+    pair_id UUID REFERENCES public.accounts(acc_id) ON DELETE SET NULL,
     address TEXT,
     is_available BOOLEAN DEFAULT false,
     transaction_freq INT DEFAULT 0,
@@ -46,7 +46,7 @@ CREATE TABLE public.kiosks (
 -- 4. Create TRANSACTIONS Table
 CREATE TABLE public.transactions (
     transaction_id SERIAL PRIMARY KEY,
-    user_id UUID REFERENCES public.accounts(acc_id),
+    user_id UUID REFERENCES public.accounts(acc_id) ON DELETE SET NULL,
     kiosk_id TEXT REFERENCES public.kiosks(kiosk_id),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     oil_weight DECIMAL(10, 2) NOT NULL,

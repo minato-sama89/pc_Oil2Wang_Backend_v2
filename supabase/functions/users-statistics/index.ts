@@ -93,20 +93,20 @@ Deno.serve(async (req) =>
         });
     }
 
-    const url = new URL(req.url);
-    const username = url.searchParams.get("username") ?? "";
-
     try
     {
         if (req.method === "GET")
         {
+            const url = new URL(req.url);
+            const search_criteria = url.searchParams.get("username") ?? "";
+
             const { data: accountData, error: accountError } = await supabaseUsersStatistics.from("accounts")
                                                                                             .select("legacy_id, \
                                                                                                      accumulated_weight, \
                                                                                                      accumulated_credit, \
                                                                                                      transaction_freq, \
                                                                                                      failure_freq")
-                                                                                            .eq("username", username)
+                                                                                            .eq("username", search_criteria)
                                                                                             .single();
 
             if (accountError || !accountData)
@@ -125,7 +125,7 @@ Deno.serve(async (req) =>
             {
                 const response: StatisticsData =
                 {
-                    username: username,
+                    username: search_criteria,
                     user_id: accountData?.legacy_id,
                     accumulated_weight: accountData?.accumulated_weight,
                     accumulated_credit: accountData?.accumulated_credit,

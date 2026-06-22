@@ -92,14 +92,14 @@ Deno.serve(async (req) =>
         });
     }
 
-    const url = new URL(req.url);
-    const { username, email, password } = await req.json();
-
     try
     {
         if (req.method === "POST")
         {
-            if (url.pathname === "/users-forget/change-password")
+            const url = new URL(req.url);
+            const { username, email, password } = await req.json();
+
+            if (url.pathname.split("/")[1] === "change-password")
             {
                 const { data: forgetData, error: forgetError } = await supabaseUsersForget.auth.updateUser(
                 {
@@ -132,7 +132,11 @@ Deno.serve(async (req) =>
                 }
                 else
                 {
-                    return new Response(JSON.stringify(forgetData),
+                    return new Response(JSON.stringify(
+                    {
+                        status: "OK",
+                        data: forgetData
+                    }),
                     {
                         status: 200,
                         headers: corsHeaders
@@ -165,7 +169,7 @@ Deno.serve(async (req) =>
 
                 if (email === accountData.email)
                 {
-                    const { data: forgetData, error: forgetError } = await supabaseUsersForget.auth.resetPasswordForEmail(email,
+                    const { data: _forgetData, error: forgetError } = await supabaseUsersForget.auth.resetPasswordForEmail(email,
                     {
                         redirectTo: Deno.env.get("MAIL_REDIRECT_URL")
                     });
@@ -196,7 +200,10 @@ Deno.serve(async (req) =>
                     }
                     else
                     {
-                        return new Response(JSON.stringify(forgetData),
+                        return new Response(JSON.stringify(
+                        {
+                            status: "OK"
+                        }),
                         {
                             status: 200,
                             headers: corsHeaders

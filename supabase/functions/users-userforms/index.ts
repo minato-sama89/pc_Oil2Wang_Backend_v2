@@ -93,14 +93,13 @@ Deno.serve(async (req) =>
         });
     }
 
-    const url = new URL(req.url);
-    const search_criteria = url.searchParams.get("username") ?? "";
-    const { icnum, username, fullname, email, address, phone_number, accno, institution_name } = await req.json();
-
     try
     {
         if (req.method === "GET")
         {
+            const url = new URL(req.url);
+            const search_criteria = url.searchParams.get("username") ?? "";
+
             if (!search_criteria)
             {
                 return new Response(JSON.stringify(
@@ -164,20 +163,23 @@ Deno.serve(async (req) =>
         }
         else if (req.method === "POST")
         {
-            const { data: accountData, error: userformsError } = await supabaseUsersUserforms.from("accounts")
+            const { icnum, username, fullname, email, address, phone_number, accno, institution_name } = await req.json();
+
+            const { data: _accountData, error: userformsError } = await supabaseUsersUserforms.from("accounts")
                                                                                              .update(
                                                                                              {
-                                                                                                 "legacy_id": icnum,
-                                                                                                 "full_name": fullname,
-                                                                                                 "email": email,
-                                                                                                 "address": address,
-                                                                                                 "phone_number": phone_number,
-                                                                                                 "bank_accno": accno,
-                                                                                                 "bank_name": institution_name
+                                                                                                 legacy_id: icnum,
+                                                                                                 full_name: fullname,
+                                                                                                 email: email,
+                                                                                                 address: address,
+                                                                                                 phone_number: phone_number,
+                                                                                                 bank_accno: accno,
+                                                                                                 bank_name: parseInt(institution_name)
                                                                                              })
                                                                                              .eq("username", username);
 
-            if (userformsError || !accountData)
+
+            if (userformsError)
             {
                 return new Response(JSON.stringify(
                 {
@@ -191,7 +193,10 @@ Deno.serve(async (req) =>
             }
             else
             {
-                return new Response(JSON.stringify(accountData),
+                return new Response(JSON.stringify(
+                {
+                    status: "OK"
+                }),
                 {
                     status: 200,
                     headers: corsHeaders

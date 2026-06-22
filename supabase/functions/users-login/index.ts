@@ -19,15 +19,15 @@ Deno.serve(async (req) =>
 
     const supabaseUsersLogin = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_ANON_KEY") ?? ""
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
-
-    const { username, password } = await req.json();
 
     try
     {
         if (req.method === "POST")
         {
+            const { username, password } = await req.json();
+
             if (!username || !password)
             {
                 return new Response(JSON.stringify(

@@ -92,12 +92,12 @@ Deno.serve(async (req) =>
         });
     }
 
-    const { username, oldpassword, newpassword } = await req.json();
-
     try
     {
         if (req.method === "POST")
         {
+            const { username, oldpassword, newpassword } = await req.json();
+
             const { data: accountData, error: accountError } = await supabaseUsersReset.from("accounts")
                                                                                        .select("email")
                                                                                        .match(
@@ -171,7 +171,11 @@ Deno.serve(async (req) =>
                 }
                 else
                 {
-                    return new Response(JSON.stringify(resetData),
+                    return new Response(JSON.stringify(
+                    {
+                        status: "OK",
+                        data: resetData
+                    }),
                     {
                         status: 200,
                         headers: corsHeaders
