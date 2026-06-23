@@ -80,7 +80,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    if (authData2?.role !== "admin")
+    if (authData2?.role !== "admin" && authData2?.role !== "owner")
     {
         return new Response(JSON.stringify(
         {
@@ -93,64 +93,339 @@ Deno.serve(async (req) =>
         });
     }
 
-    const url = new URL(req.url);
-    const skip = url.searchParams.get("skip") ?? "0";
-    const limit = url.searchParams.get("limit") ?? "0";
-
     try
     {
         if (req.method === "GET")
         {
-            const { data: failureData, error: failureError } = await supabaseAdminFailures.from("transactions")
-                                                                                          .select("user_id, \
-                                                                                                   kiosk_id, \
-                                                                                                   created_at, \
-                                                                                                   oil_weight, \
-                                                                                                   price, \
-                                                                                                   status_code, \
-                                                                                                   accounts!acc_id( \
-                                                                                                       full_name, \
-                                                                                                       phone_number)")
-                                                                                           .order("created_at",
-                                                                                           {
-                                                                                               ascending: false 
-                                                                                           })
-                                                                                           .range(parseInt(skip),
-                                                                                                  parseInt(limit));
+            const url = new URL(req.url);
+            const skip = url.searchParams.get("skip") ?? "0";
+            const limit = url.searchParams.get("limit") ?? "0";
+            const owner_username = url.searchParams.get("owner") ?? "";
+            const search_string = url.searchParams.get("search_string") ?? "";
+
+            if (!owner_username && authData2?.role === "admin" && !search_string)
+            {
+                const { data: failureData, error: failureError } = await supabaseAdminFailures.from("transactions")
+                                                                                              .select("user_id, \
+                                                                                                       kiosk_id, \
+                                                                                                       created_at, \
+                                                                                                       oil_weight, \
+                                                                                                       price, \
+                                                                                                       status_code, \
+                                                                                                       accounts!acc_id( \
+                                                                                                           full_name, \
+                                                                                                           phone_number)")
+                                                                                              .gt("status_code", 0)
+                                                                                              .order("created_at",
+                                                                                              {
+                                                                                                  ascending: false 
+                                                                                              })
+                                                                                              .range(parseInt(skip),
+                                                                                                     parseInt(limit));
+
+                if (failureError || !failureData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404
+                    });
+                }
+                else
+                {
+                    const response: AdminFailureData[] = [];
+
+                    for (let index = 0; index <= failureData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            timestamp: failureData[index]?.created_at,
+                            user_id: failureData[index]?.user_id,
+                            kiosk_id: failureData[index]?.kiosk_id,
+                            fullname: failureData[index]?.accounts[0].full_name,
+                            phone_number: failureData[index]?.accounts[0].phone_number,
+                            oil_weight: failureData[index]?.oil_weight,
+                            price: failureData[index]?.price,
+                            failure_code: failureData[index]?.status_code
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200
+                    });
+                }
+            }
+            else if (!owner_username && authData2?.role === "admin" && search_string)
+            {
+                const { data: failureData, error: failureError } = await supabaseAdminFailures.from("transactions")
+                                                                                              .select("user_id, \
+                                                                                                       kiosk_id, \
+                                                                                                       created_at, \
+                                                                                                       oil_weight, \
+                                                                                                       price, \
+                                                                                                       status_code, \
+                                                                                                       accounts!acc_id( \
+                                                                                                           legacy_id, \
+                                                                                                           full_name, \
+                                                                                                           phone_number)")
+                                                                                              .gt("status_code", 0)
+                                                                                              .or("accounts!acc_id.legacy_id.ilike.%" + search_string + "%" + 
+                                                                                                  ",accounts!acc_id.full_name.ilike.%" + search_string + "%")
+                                                                                              .order("created_at",
+                                                                                              {
+                                                                                                  ascending: false 
+                                                                                              })
+                                                                                              .range(parseInt(skip),
+                                                                                                     parseInt(limit));
+
+                if (failureError || !failureData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404
+                    });
+                }
+                else
+                {
+                    const response: AdminFailureData[] = [];
+
+                    for (let index = 0; index <= failureData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            timestamp: failureData[index]?.created_at,
+                            user_id: failureData[index]?.user_id,
+                            kiosk_id: failureData[index]?.kiosk_id,
+                            fullname: failureData[index]?.accounts[0].full_name,
+                            phone_number: failureData[index]?.accounts[0].phone_number,
+                            oil_weight: failureData[index]?.oil_weight,
+                            price: failureData[index]?.price,
+                            failure_code: failureData[index]?.status_code
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200
+                    });
+                }
+            }
+            else if (owner_username && authData2?.role === "owner" && !search_string)
+            {
+                const { data: accountData, error: accountError } = await supabaseAdminFailures.from("accounts")
+                                                                                              .select("acc_id")
+                                                                                              .match(
+                                                                                              {
+                                                                                                  username: owner_username,
+                                                                                                  role: "owner"
+                                                                                              })
+                                                                                              .single();
+
+                if (accountError || !accountData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: kioskData, error: kioskError } = await supabaseAdminFailures.from("kiosks")
+                                                                                          .select("kiosk_id")
+                                                                                          .eq("owner_id", accountData.acc_id);
+
+                if (kioskError || !kioskData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: failureData, error: failureError } = await supabaseAdminFailures.from("transactions")
+                                                                                              .select("user_id, \
+                                                                                                       kiosk_id, \
+                                                                                                       created_at, \
+                                                                                                       oil_weight, \
+                                                                                                       price, \
+                                                                                                       status_code, \
+                                                                                                       accounts!acc_id( \
+                                                                                                           full_name, \
+                                                                                                           phone_number)")
+                                                                                              .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                                                                              .gt("status_code", 0)
+                                                                                              .order("created_at",
+                                                                                              {
+                                                                                                  ascending: false
+                                                                                              })
+                                                                                              .range(parseInt(skip),
+                                                                                                     parseInt(limit));
 
 
-            if (failureError || !failureData)
+                if (failureError || !failureData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+                else
+                {
+                    const response: AdminFailureData[] = [];
+
+                    for (let index = 0; index <= failureData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            timestamp: failureData[index]?.created_at,
+                            user_id: failureData[index]?.user_id,
+                            kiosk_id: failureData[index]?.kiosk_id,
+                            fullname: failureData[index]?.accounts[0].full_name,
+                            phone_number: failureData[index]?.accounts[0].phone_number,
+                            oil_weight: failureData[index]?.oil_weight,
+                            price: failureData[index]?.price,
+                            failure_code: failureData[index]?.status_code
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200,
+                        headers: corsHeaders
+                    });
+                }
+            }
+            else if (owner_username && authData2?.role === "owner" && search_string)
+            {
+                const { data: accountData, error: accountError } = await supabaseAdminFailures.from("accounts")
+                                                                                              .select("acc_id")
+                                                                                              .match(
+                                                                                              {
+                                                                                                  username: owner_username,
+                                                                                                  role: "owner"
+                                                                                              })
+                                                                                              .single();
+
+                if (accountError || !accountData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: kioskData, error: kioskError } = await supabaseAdminFailures.from("kiosks")
+                                                                                          .select("kiosk_id")
+                                                                                          .eq("owner_id", accountData.acc_id);
+
+                if (kioskError || !kioskData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: failureData, error: failureError } = await supabaseAdminFailures.from("transactions")
+                                                                                              .select("user_id, \
+                                                                                                       kiosk_id, \
+                                                                                                       created_at, \
+                                                                                                       oil_weight, \
+                                                                                                       price, \
+                                                                                                       status_code, \
+                                                                                                       accounts!acc_id( \
+                                                                                                           legacy_id, \
+                                                                                                           full_name, \
+                                                                                                           phone_number)")
+                                                                                              .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                                                                              .gt("status_code", 0)
+                                                                                              .or("accounts!acc_id.legacy_id.ilike.%" + search_string + "%" + 
+                                                                                                  ",accounts!acc_id.full_name.ilike.%" + search_string + "%")
+                                                                                              .order("created_at",
+                                                                                              {
+                                                                                                  ascending: false 
+                                                                                              })
+                                                                                              .range(parseInt(skip),
+                                                                                                     parseInt(limit));
+
+                if (failureError || !failureData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404
+                    });
+                }
+                else
+                {
+                    const response: AdminFailureData[] = [];
+
+                    for (let index = 0; index <= failureData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            timestamp: failureData[index]?.created_at,
+                            user_id: failureData[index]?.user_id,
+                            kiosk_id: failureData[index]?.kiosk_id,
+                            fullname: failureData[index]?.accounts[0].full_name,
+                            phone_number: failureData[index]?.accounts[0].phone_number,
+                            oil_weight: failureData[index]?.oil_weight,
+                            price: failureData[index]?.price,
+                            failure_code: failureData[index]?.status_code
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200
+                    });
+                }
+            }
+            else
             {
                 return new Response(JSON.stringify(
                 {
                     status: "Error",
-                    message: "Data not found"
+                    message: "Variables not found"
                 }),
                 {
-                    status: 404
-                });
-            }
-            else
-            {
-                const response: AdminFailureData[] = [];
-
-                for (let index = 0; index <= failureData.length - 1; index++)
-                {
-                    response.push(
-                    {
-                        timestamp: failureData[index]?.created_at,
-                        user_id: failureData[index]?.user_id,
-                        kiosk_id: failureData[index]?.kiosk_id,
-                        fullname: failureData[index]?.accounts[0].full_name,
-                        phone_number: failureData[index]?.accounts[0].phone_number,
-                        oil_weight: failureData[index]?.oil_weight,
-                        price: failureData[index]?.price
-                    });
-                }
-
-                return new Response(JSON.stringify(response),
-                {
-                    status: 200
+                    status: 400,
+                    headers: corsHeaders
                 });
             }
         }

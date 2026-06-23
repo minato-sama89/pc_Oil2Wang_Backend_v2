@@ -5,7 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
-import { AdminOwnerData } from "./model.ts";
+import { AdminInfoData } from "./model.ts";
 import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
@@ -33,7 +33,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    const supabaseAdminOwners = createClient(
+    const supabaseAdminInfos = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_ANON_KEY") ?? "",
         {
@@ -47,7 +47,7 @@ Deno.serve(async (req) =>
         }
     );
 
-    const { data: authData, error: authError } = await supabaseAdminOwners.auth.getUser(authHeader.split(" ")[1]);
+    const { data: authData, error: authError } = await supabaseAdminInfos.auth.getUser(authHeader.split(" ")[1]);
 
     if (authError || !authData)
     {
@@ -62,10 +62,10 @@ Deno.serve(async (req) =>
         });
     }
 
-    const { data: authData2, error: authError2 } = await supabaseAdminOwners.from("accounts")
-                                                                            .select("role")
-                                                                            .eq("acc_id", authData.user.id)
-                                                                            .single();
+    const { data: authData2, error: authError2 } = await supabaseAdminInfos.from("accounts")
+                                                                           .select("role")
+                                                                           .eq("acc_id", authData.user.id)
+                                                                           .single();
 
     if (authError2 || !authData2)
     {
@@ -80,7 +80,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    if (authData2?.role !== "owner")
+    if (authData2?.role !== "admin")
     {
         return new Response(JSON.stringify(
         {
@@ -93,23 +93,29 @@ Deno.serve(async (req) =>
         });
     }
 
-    const url = new URL(req.url);
-    const owner_username = url.searchParams.get("owner") ?? "";
-
     try
     {
         if (req.method === "GET")
         {
-            const { data: ownerData, error: ownerError } = await supabaseAdminOwners.from("accounts")
-                                                                                    .select("username, \
-                                                                                             legacy_id, \
-                                                                                             full_name, \
-                                                                                             address")
-                                                                                    .eq("username", owner_username)
-                                                                                    .single();
+            const url = new URL(req.url);
+            const skip = url.searchParams.get("skip") ?? "0";
+            const limit = url.searchParams.get("limit") ?? "0";
 
+            const { data: infoData, error: infoError } = await supabaseAdminInfos.from("accounts")
+                                                                                 .select("title, \
+                                                                                          message, \
+                                                                                          created_at, \
+                                                                                          starts_at, \
+                                                                                          expires_at, \
+                                                                                          target_role")
+                                                                                 .order("created_at",
+                                                                                 {
+                                                                                     ascending: false 
+                                                                                 })
+                                                                                 .range(parseInt(skip),
+                                                                                        parseInt(limit));
 
-            if (ownerError || !ownerData)
+            if (infoError || !infoData)
             {
                 return new Response(JSON.stringify(
                 {
@@ -117,24 +123,29 @@ Deno.serve(async (req) =>
                     message: "Data not found"
                 }),
                 {
-                    status: 404,
-                    headers: corsHeaders
+                    status: 404
                 });
             }
             else
             {
-                const response: AdminOwnerData =
+                const response: AdminInfoData[] = [];
+
+                for (let index = 0; index <= infoData.length - 1; index++)
                 {
-                    owner_username: ownerData.username,
-                    owner_id: ownerData.legacy_id,
-                    owner_fullname: ownerData.full_name,
-                    owner_address: ownerData.address
-                };
+                    response.push(
+                    {
+                        title: infoData[index]?.title,
+                        message: infoData[index]?.message,
+                        created_at: infoData[index]?.created_at,
+                        starts_at: infoData[index]?.starts_at,
+                        expires_at: infoData[index]?.expires_at,
+                        target_role: infoData[index]?.target_role
+                    });
+                }
 
                 return new Response(JSON.stringify(response),
                 {
-                    status: 200,
-                    headers: corsHeaders
+                    status: 200
                 });
             }
         }
@@ -146,8 +157,7 @@ Deno.serve(async (req) =>
                 message: "Invalid HTTP/S method"
             }),
             {
-                status: 405,
-                headers: corsHeaders
+                status: 405
             });
         }
     }
@@ -161,8 +171,7 @@ Deno.serve(async (req) =>
                 message: error.message,
             }),
             {
-                status: 500,
-                headers: corsHeaders
+                status: 500
             });
         }
         else
@@ -173,8 +182,7 @@ Deno.serve(async (req) =>
                 message: "Unknown Error",
             }),
             {
-                status: 500,
-                headers: corsHeaders
+                status: 500
             });
         }
     }

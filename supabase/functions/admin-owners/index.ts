@@ -80,7 +80,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    if (authData2?.role !== "admin")
+    if (authData2?.role !== "admin" && authData2?.role !== "owner")
     {
         return new Response(JSON.stringify(
         {
@@ -93,56 +93,112 @@ Deno.serve(async (req) =>
         });
     }
 
-    const url = new URL(req.url);
-    const skip = url.searchParams.get("skip") ?? "0";
-    const limit = url.searchParams.get("limit") ?? "0";
-
     try
     {
         if (req.method === "GET")
         {
-            const { data: ownerData, error: ownerError } = await supabaseAdminOwners.from("owners")
-                                                                                    .select("username, \
-                                                                                             legacy_id, \
-                                                                                             full_name, \
-                                                                                             address")
-                                                                                    .order("legacy_id",
-                                                                                    {
-                                                                                        ascending: true 
-                                                                                    })
-                                                                                    .range(parseInt(skip),
-                                                                                           parseInt(limit));
+            const url = new URL(req.url);
+            const skip = url.searchParams.get("skip") ?? "0";
+            const limit = url.searchParams.get("limit") ?? "0";
+            const owner_username = url.searchParams.get("owner") ?? "";
+
+            if (owner_username.length === 0 && authData2?.role === "admin")
+            {
+                const { data: ownerData, error: ownerError } = await supabaseAdminOwners.from("owners")
+                                                                                        .select("username, \
+                                                                                                 legacy_id, \
+                                                                                                 full_name, \
+                                                                                                 address")
+                                                                                        .order("legacy_id",
+                                                                                        {
+                                                                                            ascending: true 
+                                                                                        })
+                                                                                        .range(parseInt(skip),
+                                                                                               parseInt(limit));
 
 
-            if (ownerError || !ownerData)
+                if (ownerError || !ownerData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404
+                    });
+                }
+                else
+                {
+                    const response: AdminOwnerData[] = [];
+
+                    for (let index = 0; index <= ownerData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            owner_username: ownerData[index]?.username,
+                            owner_id: ownerData[index]?.legacy_id,
+                            owner_fullname: ownerData[index]?.full_name,
+                            owner_address: ownerData[index]?.address
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200
+                    });
+                }
+            }
+            else if (owner_username.length !== 0 && authData2?.role === "owner")
+            {
+                const { data: ownerData, error: ownerError } = await supabaseAdminOwners.from("accounts")
+                                                                                        .select("username, \
+                                                                                                 legacy_id, \
+                                                                                                 full_name, \
+                                                                                                 address")
+                                                                                        .eq("username", owner_username)
+                                                                                        .single();
+
+
+                if (ownerError || !ownerData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+                else
+                {
+                    const response: AdminOwnerData =
+                    {
+                        owner_username: ownerData.username,
+                        owner_id: ownerData.legacy_id,
+                        owner_fullname: ownerData.full_name,
+                        owner_address: ownerData.address
+                    };
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200,
+                        headers: corsHeaders
+                    });
+                }
+            }
+            else
             {
                 return new Response(JSON.stringify(
                 {
                     status: "Error",
-                    message: "Data not found"
+                    message: "Variables not found"
                 }),
                 {
-                    status: 404
-                });
-            }
-            else
-            {
-                const response: AdminOwnerData[] = [];
-
-                for (let index = 0; index <= ownerData.length - 1; index++)
-                {
-                    response.push(
-                    {
-                        owner_username: ownerData[index]?.username,
-                        owner_id: ownerData[index]?.legacy_id,
-                        owner_fullname: ownerData[index]?.full_name,
-                        owner_address: ownerData[index]?.address
-                    });
-                }
-
-                return new Response(JSON.stringify(response),
-                {
-                    status: 200
+                    status: 400,
+                    headers: corsHeaders
                 });
             }
         }

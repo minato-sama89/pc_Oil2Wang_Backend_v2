@@ -80,7 +80,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    if (authData2?.role !== "admin")
+    if (authData2?.role !== "admin" && authData2.role !== "owner")
     {
         return new Response(JSON.stringify(
         {
@@ -96,64 +96,343 @@ Deno.serve(async (req) =>
     const url = new URL(req.url);
     const skip = url.searchParams.get("skip") ?? "0";
     const limit = url.searchParams.get("limit") ?? "0";
+    const owner_username = url.searchParams.get("owner") ?? "";
+    const search_string = url.searchParams.get("search_string") ?? "";
 
     try
     {
         if (req.method === "GET")
         {
-            const { data: transactionData, error: transactionError } = await supabaseAdminTransactions.from("transactions")
-                                                                                                      .select("user_id, \
-                                                                                                               kiosk_id, \
-                                                                                                               created_at, \
-                                                                                                               oil_weight, \
-                                                                                                               price, \
-                                                                                                               accounts!acc_id( \
-                                                                                                                   full_name, \
-                                                                                                                   phone_number, \
-                                                                                                                   bank_accno, \
-                                                                                                                   bank_name)")
-                                                                                                       .order("created_at",
-                                                                                                       {
-                                                                                                           ascending: false 
-                                                                                                       })
-                                                                                                       .range(parseInt(skip),
-                                                                                                              parseInt(limit));
+            if (!owner_username && authData2?.role === "admin" && !search_string)
+            {
+                const { data: transactionData, error: transactionError } = await supabaseAdminTransactions.from("transactions")
+                                                                                                          .select("user_id, \
+                                                                                                                   kiosk_id, \
+                                                                                                                   created_at, \
+                                                                                                                   oil_weight, \
+                                                                                                                   price, \
+                                                                                                                   accounts!acc_id( \
+                                                                                                                       legacy_id, \
+                                                                                                                       full_name, \
+                                                                                                                       phone_number, \
+                                                                                                                       bank_accno, \
+                                                                                                                       bank_name)")
+                                                                                                          .eq("status_code", 0)
+                                                                                                          .order("created_at",
+                                                                                                          {
+                                                                                                              ascending: false 
+                                                                                                          })
+                                                                                                          .range(parseInt(skip),
+                                                                                                                 parseInt(limit));
 
+                if (transactionError || !transactionData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404
+                    });
+                }
+                else
+                {
+                    const response: AdminTransactionData[] = [];
 
-            if (transactionError || !transactionData)
+                    for (let index = 0; index <= transactionData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            timestamp: transactionData[index]?.created_at,
+                            user_id: transactionData[index]?.accounts[0].legacy_id,
+                            kiosk_id: transactionData[index]?.kiosk_id,
+                            fullname: transactionData[index]?.accounts[0].full_name,
+                            phone_number: transactionData[index]?.accounts[0].phone_number,
+                            accno: transactionData[index]?.accounts[0].bank_accno,
+                            institution_name: transactionData[index]?.accounts[0].bank_name,
+                            oil_weight: transactionData[index]?.oil_weight,
+                            price: transactionData[index]?.price
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200
+                    });
+                }
+            }
+            else if (!owner_username && authData2?.role === "admin" && search_string)
+            {
+                const { data: transactionData, error: transactionError } = await supabaseAdminTransactions.from("transactions")
+                                                                                                          .select("user_id, \
+                                                                                                                   kiosk_id, \
+                                                                                                                   created_at, \
+                                                                                                                   oil_weight, \
+                                                                                                                   price, \
+                                                                                                                   accounts!acc_id( \
+                                                                                                                       legacy_id,\
+                                                                                                                       full_name, \
+                                                                                                                       phone_number, \
+                                                                                                                       bank_accno, \
+                                                                                                                       bank_name)")
+                                                                                                          .eq("status_code", 0)
+                                                                                                          .or("accounts!acc_id.legacy_id.ilike.%" + search_string + "%" + 
+                                                                                                              ",accounts!acc_id.full_name.ilike.%" + search_string + "%")
+                                                                                                          .order("created_at",
+                                                                                                          {
+                                                                                                              ascending: false 
+                                                                                                          })
+                                                                                                          .range(parseInt(skip),
+                                                                                                                 parseInt(limit));
+
+                if (transactionError || !transactionData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404
+                    });
+                }
+                else
+                {
+                    const response: AdminTransactionData[] = [];
+
+                    for (let index = 0; index <= transactionData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            timestamp: transactionData[index]?.created_at,
+                            user_id: transactionData[index]?.accounts[0].legacy_id,
+                            kiosk_id: transactionData[index]?.kiosk_id,
+                            fullname: transactionData[index]?.accounts[0].full_name,
+                            phone_number: transactionData[index]?.accounts[0].phone_number,
+                            accno: transactionData[index]?.accounts[0].bank_accno,
+                            institution_name: transactionData[index]?.accounts[0].bank_name,
+                            oil_weight: transactionData[index]?.oil_weight,
+                            price: transactionData[index]?.price
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200
+                    });
+                }
+            }
+            else if (owner_username && authData2?.role === "owner" && !search_string)
+            {
+                const { data: accountData, error: accountError } = await supabaseAdminTransactions.from("accounts")
+                                                                                                  .select("acc_id")
+                                                                                                  .match(
+                                                                                                  {
+                                                                                                      username: owner_username,
+                                                                                                      role: "owner"
+                                                                                                  })
+                                                                                                  .single();
+
+                if (accountError || !accountData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: kioskData, error: kioskError } = await supabaseAdminTransactions.from("kiosks")
+                                                                                              .select("kiosk_id")
+                                                                                              .eq("owner_id", accountData.acc_id);
+
+                if (kioskError || !kioskData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: transactionData, error: transactionError } = await supabaseAdminTransactions.from("transactions")
+                                                                                                          .select("user_id, \
+                                                                                                                   kiosk_id, \
+                                                                                                                   created_at, \
+                                                                                                                   oil_weight, \
+                                                                                                                   price, \
+                                                                                                                   accounts!acc_id( \
+                                                                                                                       legacy_id, \
+                                                                                                                       full_name, \
+                                                                                                                       phone_number, \
+                                                                                                                       bank_accno, \
+                                                                                                                       bank_name)")
+                                                                                                          .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                                                                                          .eq("status_code", 0)
+                                                                                                          .order("created_at",
+                                                                                                          {
+                                                                                                              ascending: false 
+                                                                                                          })
+                                                                                                          .range(parseInt(skip),
+                                                                                                                 parseInt(limit));
+
+                if (transactionError || !transactionData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404
+                    });
+                }
+                else
+                {
+                    const response: AdminTransactionData[] = [];
+
+                    for (let index = 0; index <= transactionData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            timestamp: transactionData[index]?.created_at,
+                            user_id: transactionData[index]?.accounts[0].legacy_id,
+                            kiosk_id: transactionData[index]?.kiosk_id,
+                            fullname: transactionData[index]?.accounts[0].full_name,
+                            phone_number: transactionData[index]?.accounts[0].phone_number,
+                            accno: transactionData[index]?.accounts[0].bank_accno,
+                            institution_name: transactionData[index]?.accounts[0].bank_name,
+                            oil_weight: transactionData[index]?.oil_weight,
+                            price: transactionData[index]?.price
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200
+                    });
+                }
+            }
+            else if (owner_username && authData2?.role === "owner" && search_string)
+            {
+                const { data: accountData, error: accountError } = await supabaseAdminTransactions.from("accounts")
+                                                                                                  .select("acc_id")
+                                                                                                  .match(
+                                                                                                  {
+                                                                                                      username: owner_username,
+                                                                                                      role: "owner"
+                                                                                                  })
+                                                                                                  .single();
+
+                if (accountError || !accountData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: kioskData, error: kioskError } = await supabaseAdminTransactions.from("kiosks")
+                                                                                              .select("kiosk_id")
+                                                                                              .eq("owner_id", accountData.acc_id);
+
+                if (kioskError || !kioskData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: transactionData, error: transactionError } = await supabaseAdminTransactions.from("transactions")
+                                                                                                          .select("user_id, \
+                                                                                                                   kiosk_id, \
+                                                                                                                   created_at, \
+                                                                                                                   oil_weight, \
+                                                                                                                   price, \
+                                                                                                                   accounts!acc_id( \
+                                                                                                                       legacy_id,\
+                                                                                                                       full_name, \
+                                                                                                                       phone_number, \
+                                                                                                                       bank_accno, \
+                                                                                                                       bank_name)")
+                                                                                                          .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                                                                                          .eq("status_code", 0)
+                                                                                                          .or("accounts!acc_id.legacy_id.ilike.%" + search_string + "%" + 
+                                                                                                              ",accounts!acc_id.full_name.ilike.%" + search_string + "%")
+                                                                                                          .order("created_at",
+                                                                                                          {
+                                                                                                              ascending: false 
+                                                                                                          })
+                                                                                                          .range(parseInt(skip),
+                                                                                                                 parseInt(limit));
+
+                if (transactionError || !transactionData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404
+                    });
+                }
+                else
+                {
+                    const response: AdminTransactionData[] = [];
+
+                    for (let index = 0; index <= transactionData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            timestamp: transactionData[index]?.created_at,
+                            user_id: transactionData[index]?.accounts[0].legacy_id,
+                            kiosk_id: transactionData[index]?.kiosk_id,
+                            fullname: transactionData[index]?.accounts[0].full_name,
+                            phone_number: transactionData[index]?.accounts[0].phone_number,
+                            accno: transactionData[index]?.accounts[0].bank_accno,
+                            institution_name: transactionData[index]?.accounts[0].bank_name,
+                            oil_weight: transactionData[index]?.oil_weight,
+                            price: transactionData[index]?.price
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200
+                    });
+                }
+            }
+            else
             {
                 return new Response(JSON.stringify(
                 {
                     status: "Error",
-                    message: "Data not found"
+                    message: "Variables not found"
                 }),
                 {
-                    status: 404
-                });
-            }
-            else
-            {
-                const response: AdminTransactionData[] = [];
-
-                for (let index = 0; index <= transactionData.length - 1; index++)
-                {
-                    response.push(
-                    {
-                        timestamp: transactionData[index]?.created_at,
-                        user_id: transactionData[index]?.user_id,
-                        kiosk_id: transactionData[index]?.kiosk_id,
-                        fullname: transactionData[index]?.accounts[0].full_name,
-                        phone_number: transactionData[index]?.accounts[0].phone_number,
-                        accno: transactionData[index]?.accounts[0].bank_accno,
-                        institution_name: transactionData[index]?.accounts[0].bank_name,
-                        oil_weight: transactionData[index]?.oil_weight,
-                        price: transactionData[index]?.price
-                    });
-                }
-
-                return new Response(JSON.stringify(response),
-                {
-                    status: 200
+                    status: 400,
+                    headers: corsHeaders
                 });
             }
         }

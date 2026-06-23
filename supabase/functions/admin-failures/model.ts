@@ -7,6 +7,7 @@ interface AdminFailureData
     phone_number: string;
     oil_weight: number;
     price: number;
+    failure_code: number;
 }
 
 export type { AdminFailureData };

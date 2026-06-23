@@ -80,7 +80,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    if (authData2?.role !== "admin")
+    if (authData2?.role !== "admin" && authData2?.role !== "owner")
     {
         return new Response(JSON.stringify(
         {
@@ -93,84 +93,200 @@ Deno.serve(async (req) =>
         });
     }
 
-    const url = new URL(req.url);
-    const skip = url.searchParams.get("skip") ?? "0";
-    const limit = url.searchParams.get("limit") ?? "0";
-
     try
     {
         if (req.method === "GET")
         {
-            const { data: kioskData, error: kioskError } = await supabaseAdminKiosks.from("kiosks")
-                                                                                    .select("kiosk_id, \
-                                                                                             owner_id, \
-                                                                                             address, \
-                                                                                             accumulated_weight, \
-                                                                                             accumulated_credit, \
-                                                                                             transaction_freq, \
-                                                                                             failure_freq, \
-                                                                                             weight_scale:sensor_data->>weight_scale, \
-                                                                                             density_sensor:sensor_data->>density_sensor, \
-                                                                                             level_sensor:sensor_data->>level_sensor, \
-                                                                                             price_rate, \
-                                                                                             price_min, \
-                                                                                             price_max, \
-                                                                                             is_available, \
-                                                                                             last_ping")
-                                                                                    .order("kiosk_id",
-                                                                                    {
-                                                                                        ascending: true 
-                                                                                    })
-                                                                                    .range(parseInt(skip),
-                                                                                           parseInt(limit));
+            const url = new URL(req.url);
+            const skip = url.searchParams.get("skip") ?? "0";
+            const limit = url.searchParams.get("limit") ?? "0";
+            const owner_username = url.searchParams.get("owner") ?? "";
+
+            if (owner_username.length === 0 && authData2?.role === "admin")
+            {
+                const { data: kioskData, error: kioskError } = await supabaseAdminKiosks.from("kiosks")
+                                                                                        .select("kiosk_id, \
+                                                                                                 owner_id, \
+                                                                                                 address, \
+                                                                                                 accumulated_weight, \
+                                                                                                 accumulated_credit, \
+                                                                                                 transaction_freq, \
+                                                                                                 failure_freq, \
+                                                                                                 weight_scale:sensor_data->>weight_scale, \
+                                                                                                 density_sensor:sensor_data->>density_sensor, \
+                                                                                                 level_sensor:sensor_data->>level_sensor, \
+                                                                                                 price_rate, \
+                                                                                                 price_min, \
+                                                                                                 price_max, \
+                                                                                                 is_available, \
+                                                                                                 last_ping")
+                                                                                        .order("kiosk_id",
+                                                                                        {
+                                                                                            ascending: true 
+                                                                                        })
+                                                                                        .range(parseInt(skip),
+                                                                                               parseInt(limit));
 
 
-            if (kioskError || !kioskData)
+                if (kioskError || !kioskData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404
+                    });
+                }
+                else
+                {
+                    const response: AdminKioskData[] = [];
+
+                    for (let index = 0; index <= kioskData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            kiosk_id: kioskData[index]?.kiosk_id,
+                            owner_id: kioskData[index]?.owner_id,
+                            kiosk_address: kioskData[index]?.address,
+                            accumulated_weight: kioskData[index]?.accumulated_weight,
+                            accumulated_credit: kioskData[index]?.accumulated_credit,
+                            transaction_freq: kioskData[index]?.transaction_freq,
+                            failure_freq: kioskData[index]?.failure_freq,
+                            sensors: 
+                            {
+                                weight_scale: parseFloat(kioskData[index]?.weight_scale),
+                                density_sensor: parseFloat(kioskData[index]?.density_sensor),
+                                level_sensor: parseFloat(kioskData[index]?.level_sensor),
+                                ping_time: kioskData[index]?.last_ping
+                            },
+                            price_data:
+                            {
+                                price_rate: kioskData[index]?.price_rate,
+                                price_min: kioskData[index]?.price_min,
+                                price_max: kioskData[index]?.price_max
+                            },
+                            availability: kioskData[index]?.is_available
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200
+                    });
+                }
+            }
+            else if (owner_username.length !== 0 && authData2?.role === "owner")
+            {
+                const { data: accountData, error: accountError } = await supabaseAdminKiosks.from("accounts")
+                                                                                            .select("acc_id")
+                                                                                            .match(
+                                                                                            {
+                                                                                                username: owner_username,
+                                                                                                role: "owner"
+                                                                                            })
+                                                                                            .single();
+
+                if (accountError || !accountData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: kioskData, error: kioskError } = await supabaseAdminKiosks.from("kiosks")
+                                                                                        .select("kiosk_id, \
+                                                                                                 owner_id, \
+                                                                                                 address, \
+                                                                                                 accumulated_weight, \
+                                                                                                 accumulated_credit, \
+                                                                                                 transaction_freq, \
+                                                                                                 failure_freq, \
+                                                                                                 weight_scale:sensor_data->>weight_scale, \
+                                                                                                 density_sensor:sensor_data->>density_sensor, \
+                                                                                                 level_sensor:sensor_data->>level_sensor, \
+                                                                                                 price_rate, \
+                                                                                                 price_min, \
+                                                                                                 price_max, \
+                                                                                                 is_available, \
+                                                                                                 last_ping")
+                                                                                        .eq("owner_id", accountData.acc_id)
+                                                                                        .order("kiosk_id",
+                                                                                        {
+                                                                                            ascending: true 
+                                                                                        })
+                                                                                        .range(parseInt(skip),
+                                                                                            parseInt(limit));
+
+
+                if (kioskError || !kioskData)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found"
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+                else
+                {
+                    const response: AdminKioskData[] = [];
+
+                    for (let index = 0; index <= kioskData.length - 1; index++)
+                    {
+                        response.push(
+                        {
+                            kiosk_id: kioskData[index]?.kiosk_id,
+                            owner_id: kioskData[index]?.owner_id,
+                            kiosk_address: kioskData[index]?.address,
+                            accumulated_weight: kioskData[index]?.accumulated_weight,
+                            accumulated_credit: kioskData[index]?.accumulated_credit,
+                            transaction_freq: kioskData[index]?.transaction_freq,
+                            failure_freq: kioskData[index]?.failure_freq,
+                            sensors: 
+                            {
+                                weight_scale: parseFloat(kioskData[index]?.weight_scale),
+                                density_sensor: parseFloat(kioskData[index]?.density_sensor),
+                                level_sensor: parseFloat(kioskData[index]?.level_sensor),
+                                ping_time: kioskData[index]?.last_ping
+                            },
+                            price_data:
+                            {
+                                price_rate: kioskData[index]?.price_rate,
+                                price_min: kioskData[index]?.price_min,
+                                price_max: kioskData[index]?.price_max
+                            },
+                            availability: kioskData[index]?.is_available
+                        });
+                    }
+
+                    return new Response(JSON.stringify(response),
+                    {
+                        status: 200,
+                        headers: corsHeaders
+                    });
+                }
+            }
+            else
             {
                 return new Response(JSON.stringify(
                 {
                     status: "Error",
-                    message: "Data not found"
+                    message: "Variables not found"
                 }),
                 {
-                    status: 404
-                });
-            }
-            else
-            {
-                const response: AdminKioskData[] = [];
-
-                for (let index = 0; index <= kioskData.length - 1; index++)
-                {
-                    response.push(
-                    {
-                        kiosk_id: kioskData[index]?.kiosk_id,
-                        owner_id: kioskData[index]?.owner_id,
-                        kiosk_address: kioskData[index]?.address,
-                        accumulated_weight: kioskData[index]?.accumulated_weight,
-                        accumulated_credit: kioskData[index]?.accumulated_credit,
-                        transaction_freq: kioskData[index]?.transaction_freq,
-                        failure_freq: kioskData[index]?.failure_freq,
-                        sensors: 
-                        {
-                            weight_scale: parseFloat(kioskData[index]?.weight_scale),
-                            density_sensor: parseFloat(kioskData[index]?.density_sensor),
-                            level_sensor: parseFloat(kioskData[index]?.level_sensor),
-                            ping_time: kioskData[index]?.last_ping
-                        },
-                        price_data:
-                        {
-                            price_rate: kioskData[index]?.price_rate,
-                            price_min: kioskData[index]?.price_min,
-                            price_max: kioskData[index]?.price_max
-                        },
-                        availability: kioskData[index]?.is_available
-                    });
-                }
-
-                return new Response(JSON.stringify(response),
-                {
-                    status: 200
+                    status: 400,
+                    headers: corsHeaders
                 });
             }
         }
