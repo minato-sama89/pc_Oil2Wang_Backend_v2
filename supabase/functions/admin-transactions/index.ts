@@ -93,16 +93,16 @@ Deno.serve(async (req) =>
         });
     }
 
-    const url = new URL(req.url);
-    const skip = url.searchParams.get("skip") ?? "0";
-    const limit = url.searchParams.get("limit") ?? "0";
-    const owner_username = url.searchParams.get("owner") ?? "";
-    const search_string = url.searchParams.get("search_string") ?? "";
-
     try
     {
         if (req.method === "GET")
         {
+            const url = new URL(req.url);
+            const skip = url.searchParams.get("skip") ?? "0";
+            const limit = url.searchParams.get("limit") ?? "0";
+            const owner_username = url.searchParams.get("owner") ?? "";
+            const search_string = url.searchParams.get("search_string") ?? "";
+
             if (!owner_username && authData2?.role === "admin" && !search_string)
             {
                 const { data: transactionData, error: transactionError } = await supabaseAdminTransactions.from("transactions")

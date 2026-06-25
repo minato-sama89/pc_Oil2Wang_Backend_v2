@@ -101,7 +101,7 @@ Deno.serve(async (req) =>
             const skip = url.searchParams.get("skip") ?? "0";
             const limit = url.searchParams.get("limit") ?? "0";
 
-            const { data: infoData, error: infoError } = await supabaseAdminInfos.from("accounts")
+            const { data: infoData, error: infoError } = await supabaseAdminInfos.from("infos")
                                                                                  .select("title, \
                                                                                           message, \
                                                                                           created_at, \
