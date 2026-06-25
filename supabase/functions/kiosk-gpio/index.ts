@@ -39,19 +39,19 @@ Deno.serve(async (req) =>
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const url = new URL(req.url);
-    const kiosk_id = url.searchParams.get("kioskid");
-    const weight_scale = url.searchParams.get("weight_scale");
-    const density_sensor = url.searchParams.get("density_sensor");
-    const level_sensor = url.searchParams.get("level_sensor");
-
-    const gmt_time = new Date();
-    const timestamp = gmt_time.getTime() + (8 * 60 * 60 * 1000);
-
     try
     {
         if (req.method === "GET")
         {
+            const url = new URL(req.url);
+            const kiosk_id = url.searchParams.get("kioskid");
+            const weight_scale = url.searchParams.get("weight_scale");
+            const density_sensor = url.searchParams.get("density_sensor");
+            const level_sensor = url.searchParams.get("level_sensor");
+
+            const gmt_time = new Date();
+            const timestamp = gmt_time.getTime() + (8 * 60 * 60 * 1000);
+
             const { data: kioskData, error: kioskError } = await supabaseKiosksGPIO.from("kiosks")
                                                                                    .select("pair_id, sensor_data")
                                                                                    .eq("kiosk_id", kiosk_id)
@@ -70,17 +70,15 @@ Deno.serve(async (req) =>
                 });
             }
 
-            const updatedGPIO =
-            {
-                ...kioskData.sensor_data,
-                weight_scale: parseFloat(weight_scale ?? "0.0"),
-                density_sensor: parseFloat(density_sensor ?? "0.0"),
-                level_sensor: parseFloat(level_sensor ?? "0.0"),
-                ping_time: timestamp
-            };
-
             const { data: kioskData2, error: kioskError2 } = await supabaseKiosksGPIO.from("kiosks")
-                                                                                     .update(updatedGPIO)
+                                                                                     .update(
+                                                                                     {
+                                                                                         ...kioskData.sensor_data,
+                                                                                         weight_scale: parseFloat(weight_scale ?? "0.0"),
+                                                                                         density_sensor: parseFloat(density_sensor ?? "0.0"),
+                                                                                         level_sensor: parseFloat(level_sensor ?? "0.0"),
+                                                                                         ping_time: timestamp
+                                                                                     })
                                                                                      .eq("kiosk_id", kiosk_id);
 
             if (kioskError2 || !kioskData2)
@@ -100,12 +98,9 @@ Deno.serve(async (req) =>
                 const response: SensorData = 
                 {
                     pair_id: kioskData.pair_id,
-                    door_latch: kioskData.sensor_data.door_latch,
-                    pump: kioskData.sensor_data.pump,
-                    valve_storage: kioskData.sensor_data.valve_storage,
-                    valve_waste: kioskData.sensor_data.valve_waste,
-                    led_r: kioskData.sensor_data.led_r,
-                    led_g: kioskData.sensor_data.led_g
+                    weight_scale: Number(weight_scale ?? "0.0"),
+                    density_sensor: Number(density_sensor ?? "0.0"),
+                    level_sensor: Number(level_sensor ?? "0.0")
                 };
 
                 return new Response(JSON.stringify(response),

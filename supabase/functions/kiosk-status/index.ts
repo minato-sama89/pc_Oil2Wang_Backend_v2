@@ -39,18 +39,20 @@ Deno.serve(async (req) =>
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { kiosk_id, availability, oil_weight } = await req.json();
-
     try
     {
         if (req.method === "GET")
         {
-            const { data: kioskData, error: kioskError } = await supabaseKiosksStatus.from("kiosks")
-                                                                                     .update({"is_available": availability})
-                                                                                     .eq("kiosk_id", kiosk_id)
-                                                                                     .single();
+            const { kiosk_id, availability, oil_weight } = await req.json();
 
-            if (kioskError || kioskData === null)
+            const { data: kioskData, error: kioskError } = await supabaseKiosksStatus.from("kiosks")
+                                                                                     .update(
+                                                                                     {
+                                                                                         is_available: availability
+                                                                                     })
+                                                                                     .eq("kiosk_id", kiosk_id);
+
+            if (kioskError || !kioskData)
             {
                 return new Response(JSON.stringify(
                 {
@@ -71,7 +73,7 @@ Deno.serve(async (req) =>
                 {
                     return new Response(JSON.stringify(
                     {
-                        "status": "OK"
+                        status: "OK"
                     }),
                     {
                         status: 200,
@@ -98,7 +100,7 @@ Deno.serve(async (req) =>
                                                                                          .eq("kiosk_id", kiosk_id)
                                                                                          .single();
 
-                if (kioskError || kioskData === null)
+                if (kioskError || !kioskData)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -112,14 +114,14 @@ Deno.serve(async (req) =>
                 }
                 else
                 {
-                    const price = kioskData?.price_rate * oil_weight;
+                    const price = Number((kioskData?.price_rate * Number(oil_weight.toFixed(4))).toFixed(2));
                     const response = await notifyKioskAvailability(kiosk_id, availability, oil_weight, price);
 
                     if (response)
                     {
                         return new Response(JSON.stringify(
 				        {
-					        "status": "OK"
+					        status: "OK"
 				        }),
                         {
                             status: 200,

@@ -38,12 +38,12 @@ Deno.serve(async (req) =>
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { user_id, kiosk_id, oil_weight } = await req.json();
-
     try
     {
         if (req.method === "POST")
         {
+            const { user_id, kiosk_id, oil_weight } = await req.json();
+
             const { data: accountData, error: accountError } = await supabaseKiosksScale.from("accounts")
                                                                                         .select("acc_id")
                                                                                         .eq("legacy_id", user_id)
@@ -89,11 +89,10 @@ Deno.serve(async (req) =>
             const { data: kioskData2, error: kioskError2 } = await supabaseKiosksScale.from("kiosks")
                                                                                       .update(
                                                                                       {
-                                                                                          "sensor_data": updatedSensorData,
-                                                                                          "pair_id": accountData.acc_id
+                                                                                          sensor_data: updatedSensorData,
+                                                                                          pair_id: accountData.acc_id
                                                                                       })
-                                                                                      .eq("kiosk_id", kiosk_id)
-                                                                                      .single();
+                                                                                      .eq("kiosk_id", kiosk_id);
 
             if (kioskError2 || !kioskData2)
             {
@@ -111,7 +110,7 @@ Deno.serve(async (req) =>
             {
                 return new Response(JSON.stringify(
                 {
-                    "status": "OK"
+                    status: "OK"
                 }),
                 {
                     status: 200,

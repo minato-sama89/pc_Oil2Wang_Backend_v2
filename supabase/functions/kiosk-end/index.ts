@@ -38,12 +38,12 @@ Deno.serve(async (req) =>
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { user_id, kiosk_id } = await req.json();
-
     try
     {
         if (req.method === "POST")
         {
+            const { user_id, kiosk_id } = await req.json();
+
             const { data: kioskData, error: kioskError } = await supabaseKiosksEnd.from("kiosks")
                                                                                   .select("sensor_data")
                                                                                   .eq("pair_id", user_id)
@@ -71,11 +71,10 @@ Deno.serve(async (req) =>
             const { data: kioskData2, error: kioskError2 } = await supabaseKiosksEnd.from("kiosks")
                                                                                     .update(
                                                                                     {
-                                                                                        "sensor_data": updatedSensorData,
-                                                                                        "pair_id": ""
+                                                                                        sensor_data: updatedSensorData,
+                                                                                        pair_id: null
                                                                                     })
-                                                                                    .eq("kiosk_id", kiosk_id)
-                                                                                    .single();
+                                                                                    .eq("kiosk_id", kiosk_id);
 
             if (kioskError2 || !kioskData2)
             {
@@ -93,7 +92,7 @@ Deno.serve(async (req) =>
             {
                 return new Response(JSON.stringify(
                 {
-                    "status": "OK"
+                    status: "OK"
                 }),
                 {
                     status: 200,
