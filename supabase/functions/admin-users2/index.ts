@@ -79,7 +79,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    if (authData2?.role !== "admin")
+    if (authData2?.role !== "admin" && authData2?.role !== "owner")
     {
         return new Response(JSON.stringify(
         {
@@ -133,12 +133,11 @@ Deno.serve(async (req) =>
                     });
                 }
             }
-            else if (req_id === 1)
+            else if (req_id === 1 && authData2?.role === "admin")
             {
                 const { data: accountData, error: accountError } = await supabaseAdminUsers2.from("accounts")
                                                                                             .delete()
-                                                                                            .eq("legacy_id", user_id)
-                                                                                            .single();
+                                                                                            .eq("legacy_id", user_id);
 
                 if (accountError || !accountData)
                 {

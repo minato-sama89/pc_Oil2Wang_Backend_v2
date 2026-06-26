@@ -79,7 +79,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    if (authData2?.role !== "admin" && authData2?.role !== "owner")
+    if (authData2?.role !== "admin")
     {
         return new Response(JSON.stringify(
         {
@@ -198,8 +198,7 @@ Deno.serve(async (req) =>
                                                                                                      accumulated_credit: accountData.accumulated_credit + Number((Number(transactionData.oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
                                                                                                      transaction_freq: accountData.transaction_freq + 1
                                                                                                  })
-                                                                                                 .eq("acc_id", accountData.acc_id)
-                                                                                                 .single();
+                                                                                                 .eq("acc_id", accountData.acc_id);
 
                 if (accountError2 || !accountData2)
                 {
@@ -221,8 +220,7 @@ Deno.serve(async (req) =>
                                                                                                  accumulated_credit: kioskData.accumulated_credit + Number((Number(transactionData.oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
                                                                                                  transaction_freq: kioskData.transaction_freq + 1
                                                                                              })
-                                                                                             .eq("kiosk_id", transactionData.kiosk_id)
-                                                                                             .single();
+                                                                                             .eq("kiosk_id", transactionData.kiosk_id);
 
                 if (kioskError2 || !kioskData2)
                 {
@@ -343,8 +341,7 @@ Deno.serve(async (req) =>
                                                                                                      accumulated_credit: accountData.accumulated_credit - Number((Number(transactionData.oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
                                                                                                      transaction_freq: accountData.transaction_freq - 1
                                                                                                  })
-                                                                                                 .eq("acc_id", accountData.acc_id)
-                                                                                                 .single();
+                                                                                                 .eq("acc_id", accountData.acc_id);
 
                 if (accountError2 || !accountData2)
                 {
@@ -366,8 +363,7 @@ Deno.serve(async (req) =>
                                                                                                  accumulated_credit: kioskData.accumulated_credit - Number((Number(transactionData.oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
                                                                                                  transaction_freq: kioskData.transaction_freq - 1
                                                                                              })
-                                                                                             .eq("kiosk_id", transactionData.kiosk_id)
-                                                                                             .single();
+                                                                                             .eq("kiosk_id", transactionData.kiosk_id);
 
                 if (kioskError2 || !kioskData2)
                 {

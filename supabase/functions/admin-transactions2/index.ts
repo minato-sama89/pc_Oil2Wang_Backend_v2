@@ -176,8 +176,7 @@ Deno.serve(async (req) =>
                                                                                                          accumulated_credit: accountData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
                                                                                                          transaction_freq: accountData.transaction_freq + 1
                                                                                                      })
-                                                                                                     .eq("acc_id", accountData.acc_id)
-                                                                                                     .single();
+                                                                                                     .eq("acc_id", accountData.acc_id);
 
                 if (accountError2 || !accountData2)
                 {
@@ -199,8 +198,7 @@ Deno.serve(async (req) =>
                                                                                                      accumulated_credit: kioskData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
                                                                                                      transaction_freq: kioskData.transaction_freq + 1
                                                                                                  })
-                                                                                                 .eq("kiosk_id", kiosk_id)
-                                                                                                 .single();
+                                                                                                 .eq("kiosk_id", kiosk_id);
 
                 if (kioskError2 || !kioskData2)
                 {
@@ -235,8 +233,7 @@ Deno.serve(async (req) =>
                                                                                                                price: price.toFixed(2),
                                                                                                                status_code: status_code
                                                                                                            })
-                                                                                                           .eq("user_id", accountData.acc_id)
-                                                                                                           .single();
+                                                                                                           .eq("user_id", accountData.acc_id);
 
                 if (transactionError || !transactionData)
                 {
@@ -257,8 +254,7 @@ Deno.serve(async (req) =>
                                                                                                          accumlated_weight: accountData.accumulated_weight + Number(inc_weight.toFixed(4)),
                                                                                                          accumulated_credit: accountData.accumulated_credit + Number(inc_price.toFixed(2))
                                                                                                      })
-                                                                                                     .eq("acc_id", accountData.acc_id)
-                                                                                                     .single();
+                                                                                                     .eq("acc_id", accountData.acc_id);
 
                 if (accountError2 || !accountData2)
                 {
@@ -279,8 +275,7 @@ Deno.serve(async (req) =>
                                                                                                      accumlated_weight: kioskData.accumulated_weight + Number(inc_weight.toFixed(4)),
                                                                                                      accumulated_credit: kioskData.accumulated_credit + Number(inc_price.toFixed(2))
                                                                                                  })
-                                                                                                 .eq("kiosk_id", kiosk_id)
-                                                                                                 .single();
+                                                                                                 .eq("kiosk_id", kiosk_id);
 
                 if (kioskError2 || !kioskData2)
                 {
@@ -335,8 +330,7 @@ Deno.serve(async (req) =>
                                                                                                          accumlated_weight: accountData.accumulated_weight - Number(oil_weight.toFixed(4)),
                                                                                                          accumulated_credit: accountData.accumulated_credit - Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2))
                                                                                                      })
-                                                                                                     .eq("acc_id", accountData.acc_id)
-                                                                                                     .single();
+                                                                                                     .eq("acc_id", accountData.acc_id);
 
                 if (accountError2 || !accountData2)
                 {
@@ -357,8 +351,7 @@ Deno.serve(async (req) =>
                                                                                                      accumlated_weight: kioskData.accumulated_weight - Number(oil_weight.toFixed(4)),
                                                                                                      accumulated_credit: kioskData.accumulated_credit - Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2))
                                                                                                  })
-                                                                                                 .eq("kiosk_id", kiosk_id)
-                                                                                                 .single();
+                                                                                                 .eq("kiosk_id", kiosk_id);
 
                 if (kioskError2 || !kioskData2)
                 {

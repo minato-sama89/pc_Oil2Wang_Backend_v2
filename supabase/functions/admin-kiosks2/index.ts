@@ -80,7 +80,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    if (authData2?.role !== "admin")
+    if (authData2?.role !== "admin" && authData2?.role !== "owner")
     {
         return new Response(JSON.stringify(
         {
@@ -101,7 +101,7 @@ Deno.serve(async (req) =>
             const req_id = parseInt(url.pathname.split("/")[3]);
             const { kiosk_id, owner_id, kiosk_address, price_rate, price_min, price_max, availability } = await req.json(); 
 
-            if (req_id === 0)
+            if (req_id === 0 && authData2?.role === "admin")
             {
                 const { data: kioskData, error: kioskError } = await supabaseAdminKiosks2.from("kiosks")
                                                                                          .insert(
@@ -137,17 +137,32 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 1)
             {
+                let query = {};
+
+                if (authData2?.role === "admin")
+                {
+                    query =
+                    {
+                        address: kiosk_address,
+                        price_rate: price_rate.toFixed(2),
+                        price_min: price_min.toFixed(2),
+                        price_max: price_max.toFixed(2),
+                        is_available: availability
+                    };
+                }
+                else
+                {
+                    query =
+                    {
+                        address: kiosk_address,
+                        price_rate: price_rate.toFixed(2),
+                        is_available: availability
+                    };
+                }
+
                 const { data: kioskData, error: kioskError } = await supabaseAdminKiosks2.from("kiosks")
-                                                                                         .update(
-                                                                                         {
-                                                                                             address: kiosk_address,
-                                                                                             price_rate: price_rate.toFixed(2),
-                                                                                             price_min: price_min.toFixed(2),
-                                                                                             price_max: price_max.toFixed(2),
-                                                                                             is_available: availability
-                                                                                         })
-                                                                                           .eq("kiosk_id", kiosk_id)
-                                                                                           .single();
+                                                                                         .update(query)
+                                                                                         .eq("kiosk_id", kiosk_id);
 
                 if (kioskError || !kioskData)
                 {
@@ -173,7 +188,7 @@ Deno.serve(async (req) =>
                     });
                 }
             }
-            else if (req_id === 2)
+            else if (req_id === 2 && authData2?.role === "admin")
             {
                 const url = "http://" + kiosk_id.toLowerCase() + ":" + Deno.env.get("AGENT_PORT")?.toString() + "/service/restart";
                 const status = await axios.post(url, {}, { timeout: 5000 });

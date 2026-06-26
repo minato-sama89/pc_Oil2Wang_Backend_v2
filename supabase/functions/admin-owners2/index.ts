@@ -79,7 +79,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    if (authData2?.role !== "admin")
+    if (authData2?.role !== "admin" && authData2?.role !== "owner")
     {
         return new Response(JSON.stringify(
         {
@@ -100,7 +100,7 @@ Deno.serve(async (req) =>
             const req_id = parseInt(url.pathname.split("/")[3]);
             const { owner_username, owner_password, owner_id, owner_fullname, owner_address } = await req.json(); 
 
-            if (req_id === 0)
+            if (req_id === 0 && authData2?.role === "admin")
             {
                 if (!owner_username || !owner_password)
                 {
@@ -217,7 +217,7 @@ Deno.serve(async (req) =>
                     });
                 }
             }
-            else if (req_id === 2)
+            else if (req_id === 2 && authData2?.role === "admin")
             {
                 const { data: accountData, error: accountError } = await supabaseAdminOwners2.from("accounts")
                                                                                              .delete()
