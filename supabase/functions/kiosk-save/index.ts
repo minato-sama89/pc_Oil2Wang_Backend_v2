@@ -5,6 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
+import { notifyKioskTransaction } from "./telegram.ts";
 import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
@@ -88,17 +89,17 @@ Deno.serve(async (req) =>
                 });
             }
 
-            const { data: transactionData, error: transactionError } = await supabaseKiosksSave.from("transactions")
-                                                                                               .insert(
-                                                                                               {
-                                                                                                   user_id: accountData.acc_id,
-                                                                                                   kiosk_id: kiosk_id,
-                                                                                                   oil_weight: Number(oil_weight.toFixed(4)),
-                                                                                                   price: Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
-                                                                                                   status_code: status_code
-                                                                                               });
+            const { data: _transactionData, error: transactionError } = await supabaseKiosksSave.from("transactions")
+                                                                                                .insert(
+                                                                                                {
+                                                                                                    user_id: accountData.acc_id,
+                                                                                                    kiosk_id: kiosk_id,
+                                                                                                    oil_weight: Number(oil_weight.toFixed(4)),
+                                                                                                    price: Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                    status_code: status_code
+                                                                                                });
 
-            if (transactionError || !transactionData)
+            if (transactionError)
             {
                 return new Response(JSON.stringify(
                 {
@@ -113,16 +114,16 @@ Deno.serve(async (req) =>
 
             if (status_code === 0)
             {
-                const { data: accountData2, error: accountError2 } = await supabaseKiosksSave.from("accounts")
-                                                                                             .update(
-                                                                                             {
-                                                                                                 accumlated_weight: accountData.accumulated_weight + oil_weight,
-                                                                                                 accumulated_credit: accountData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
-                                                                                                 transaction_freq: accountData.transaction_freq + 1
-                                                                                             })
-                                                                                             .eq("legacy_id", user_id);
+                const { data: _accountData2, error: accountError2 } = await supabaseKiosksSave.from("accounts")
+                                                                                              .update(
+                                                                                              {
+                                                                                                  accumulated_weight: accountData.accumulated_weight + oil_weight,
+                                                                                                  accumulated_credit: accountData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                  transaction_freq: accountData.transaction_freq + 1
+                                                                                              })
+                                                                                              .eq("legacy_id", user_id);
 
-                if (accountError2 || !accountData2)
+                if (accountError2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -135,16 +136,16 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: kioskData2, error: kioskError2 } = await supabaseKiosksSave.from("kiosks")
-                                                                                         .update(
-                                                                                         {
-                                                                                             accumlated_weight: kioskData.accumulated_weight + oil_weight,
-                                                                                             accumulated_credit: kioskData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
-                                                                                             transaction_freq: kioskData.transaction_freq + 1
-                                                                                         })
-                                                                                         .eq("kiosk_id", kiosk_id);
+                const { data: _kioskData2, error: kioskError2 } = await supabaseKiosksSave.from("kiosks")
+                                                                                          .update(
+                                                                                          {
+                                                                                              accumulated_weight: kioskData.accumulated_weight + oil_weight,
+                                                                                              accumulated_credit: kioskData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                              transaction_freq: kioskData.transaction_freq + 1
+                                                                                          })
+                                                                                          .eq("kiosk_id", kiosk_id);
 
-                if (kioskError2 || !kioskData2)
+                if (kioskError2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -158,6 +159,12 @@ Deno.serve(async (req) =>
                 }
                 else
                 {
+                    await notifyKioskTransaction(kiosk_id,
+                                                 user_id,
+                                                 Number(oil_weight.toFixed(4)),
+                                                 Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                 status_code);
+
                     return new Response(JSON.stringify(
                     {
                         status: "OK"
@@ -170,14 +177,14 @@ Deno.serve(async (req) =>
             }
             else
             {
-                const { data: accountData2, error: accountError2 } = await supabaseKiosksSave.from("accounts")
-                                                                                             .update(
-                                                                                             {
-                                                                                                 failure_freq: accountData.failure_freq + 1
-                                                                                             })
-                                                                                             .eq("legacy_id", user_id);
+                const { data: _accountData2, error: accountError2 } = await supabaseKiosksSave.from("accounts")
+                                                                                              .update(
+                                                                                              {
+                                                                                                  failure_freq: accountData.failure_freq + 1
+                                                                                              })
+                                                                                              .eq("legacy_id", user_id);
 
-                if (accountError2 || !accountData2)
+                if (accountError2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -190,14 +197,14 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: kioskData2, error: kioskError2 } = await supabaseKiosksSave.from("kiosks")
-                                                                                         .update(
-                                                                                         {
-                                                                                             failure_freq: kioskData.failure_freq + 1
-                                                                                         })
-                                                                                         .eq("kiosk_id", kiosk_id);
+                const { data: _kioskData2, error: kioskError2 } = await supabaseKiosksSave.from("kiosks")
+                                                                                          .update(
+                                                                                          {
+                                                                                              failure_freq: kioskData.failure_freq + 1
+                                                                                          })
+                                                                                          .eq("kiosk_id", kiosk_id);
 
-                if (kioskError2 || !kioskData2)
+                if (kioskError2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -209,7 +216,14 @@ Deno.serve(async (req) =>
                         headers: corsHeaders
                     });
                 }
-                else
+
+                const response = await notifyKioskTransaction(kiosk_id,
+                                                              user_id,
+                                                              Number(oil_weight.toFixed(4)),
+                                                              Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                              status_code);
+
+                if (response)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -217,6 +231,18 @@ Deno.serve(async (req) =>
                     }),
                     {
                         status: 200,
+                        headers: corsHeaders
+                    });
+                }
+                else
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Error in sending message to Telegram"
+                    }),
+                    {
+                        status: 500,
                         headers: corsHeaders
                     });
                 }

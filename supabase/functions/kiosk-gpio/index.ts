@@ -41,16 +41,9 @@ Deno.serve(async (req) =>
 
     try
     {
-        if (req.method === "GET")
+        if (req.method === "POST")
         {
-            const url = new URL(req.url);
-            const kiosk_id = url.searchParams.get("kioskid");
-            const weight_scale = url.searchParams.get("weight_scale");
-            const density_sensor = url.searchParams.get("density_sensor");
-            const level_sensor = url.searchParams.get("level_sensor");
-
-            const gmt_time = new Date();
-            const timestamp = gmt_time.getTime() + (8 * 60 * 60 * 1000);
+            const { kiosk_id, weight_scale, density_sensor, level_sensor } = await req.json();
 
             const { data: kioskData, error: kioskError } = await supabaseKiosksGPIO.from("kiosks")
                                                                                    .select("pair_id, sensor_data")
@@ -70,18 +63,21 @@ Deno.serve(async (req) =>
                 });
             }
 
-            const { data: kioskData2, error: kioskError2 } = await supabaseKiosksGPIO.from("kiosks")
-                                                                                     .update(
-                                                                                     {
-                                                                                         ...kioskData.sensor_data,
-                                                                                         weight_scale: parseFloat(weight_scale ?? "0.0"),
-                                                                                         density_sensor: parseFloat(density_sensor ?? "0.0"),
-                                                                                         level_sensor: parseFloat(level_sensor ?? "0.0"),
-                                                                                         ping_time: timestamp
-                                                                                     })
-                                                                                     .eq("kiosk_id", kiosk_id);
+            const { data: _kioskData2, error: kioskError2 } = await supabaseKiosksGPIO.from("kiosks")
+                                                                                      .update(
+                                                                                      {
+                                                                                          sensor_data:
+                                                                                          {
+                                                                                              ...kioskData.sensor_data,
+                                                                                              weight_scale: parseFloat(weight_scale ?? "0.0"),
+                                                                                              density_sensor: parseFloat(density_sensor ?? "0.0"),
+                                                                                              level_sensor: parseFloat(level_sensor ?? "0.0")
+                                                                                          }
+                                                                                      })
+                                                                                      .eq("kiosk_id", kiosk_id);
 
-            if (kioskError2 || !kioskData2)
+            console.log(kioskError2);
+            if (kioskError2)
             {
                 return new Response(JSON.stringify(
                 {

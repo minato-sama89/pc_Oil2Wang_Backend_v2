@@ -86,7 +86,7 @@ Deno.serve(async (req) =>
                 weight_scale: parseFloat(oil_weight)
             };
 
-            const { data: kioskData2, error: kioskError2 } = await supabaseKiosksScale.from("kiosks")
+            const { data: _kioskData2, error: kioskError2 } = await supabaseKiosksScale.from("kiosks")
                                                                                       .update(
                                                                                       {
                                                                                           sensor_data: updatedSensorData,
@@ -94,7 +94,7 @@ Deno.serve(async (req) =>
                                                                                       })
                                                                                       .eq("kiosk_id", kiosk_id);
 
-            if (kioskError2 || !kioskData2)
+            if (kioskError2)
             {
                 return new Response(JSON.stringify(
                 {

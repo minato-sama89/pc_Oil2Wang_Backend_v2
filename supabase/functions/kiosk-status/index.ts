@@ -41,18 +41,18 @@ Deno.serve(async (req) =>
 
     try
     {
-        if (req.method === "GET")
+        if (req.method === "POST")
         {
             const { kiosk_id, availability, oil_weight } = await req.json();
 
-            const { data: kioskData, error: kioskError } = await supabaseKiosksStatus.from("kiosks")
+            const { data: _kioskData, error: kioskError } = await supabaseKiosksStatus.from("kiosks")
                                                                                      .update(
                                                                                      {
                                                                                          is_available: availability
                                                                                      })
                                                                                      .eq("kiosk_id", kiosk_id);
 
-            if (kioskError || !kioskData)
+            if (kioskError)
             {
                 return new Response(JSON.stringify(
                 {
@@ -65,9 +65,10 @@ Deno.serve(async (req) =>
                 });
             }
 
-            if (kioskData && availability === false)
+            if (!kioskError && availability === false)
             {
-                const response = await notifyKioskAvailability(kiosk_id, availability);
+                const response = await notifyKioskAvailability(kiosk_id,
+                                                               availability);
 
                 if (response)
                 {
@@ -93,14 +94,14 @@ Deno.serve(async (req) =>
                     });
                 }
             }
-            else if (kioskData && availability === true)
+            else if (!kioskError && availability === true)
             {
-                const { data: kioskData, error: kioskError } = await supabaseKiosksStatus.from("kiosks")
-                                                                                         .select("price_rate")
-                                                                                         .eq("kiosk_id", kiosk_id)
-                                                                                         .single();
+                const { data: kioskData2, error: kioskError } = await supabaseKiosksStatus.from("kiosks")
+                                                                                          .select("price_rate")
+                                                                                          .eq("kiosk_id", kiosk_id)
+                                                                                          .single();
 
-                if (kioskError || !kioskData)
+                if (kioskError || !kioskData2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -114,8 +115,10 @@ Deno.serve(async (req) =>
                 }
                 else
                 {
-                    const price = Number((kioskData?.price_rate * Number(oil_weight.toFixed(4))).toFixed(2));
-                    const response = await notifyKioskAvailability(kiosk_id, availability, oil_weight, price);
+                    const response = await notifyKioskAvailability(kiosk_id,
+                                                                   availability,
+                                                                   Number(oil_weight.toFixed(4)),
+                                                                   Number((kioskData2?.price_rate * Number(oil_weight.toFixed(4))).toFixed(2)));
 
                     if (response)
                     {

@@ -17,22 +17,6 @@ Deno.serve(async (req) =>
         });
     }
 
-    const kioskHeader = req.headers.get("X-Kiosk-Token");
-    const userHeader = req.headers.get("X-User-Token");
-
-    if (!kioskHeader || !userHeader)
-    {
-        return new Response(JSON.stringify(
-        {
-            status: "Error",
-            message: "Missing or invalid authorization header"
-        }),
-        {
-            status: 401,
-            headers: corsHeaders
-        });
-    }
-
     const supabaseKiosksInit = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
@@ -63,11 +47,11 @@ Deno.serve(async (req) =>
             }
 
             const { data: kioskData, error: kioskError } = await supabaseKiosksInit.from("kiosks")
-                                                                                   .select("kiosk_id")
+                                                                                   .select("kiosk_id, is_available")
                                                                                    .eq("kiosk_id", kiosk_id)
                                                                                    .single();
 
-            if (kioskError || !kioskData)
+            if (kioskError || !kioskData || !(kioskData.is_available))
             {
                 return new Response(JSON.stringify(
                 {
@@ -80,14 +64,15 @@ Deno.serve(async (req) =>
                 });
             }
 
-            const { data: kioskData2, error: kioskError2 } = await supabaseKiosksInit.from("kiosks")
+            const { data: _kioskData2, error: kioskError2 } = await supabaseKiosksInit.from("kiosks")
                                                                                      .update(
                                                                                      {
                                                                                         pair_id: accountData.acc_id
                                                                                      })
                                                                                      .eq("kiosk_id", kiosk_id);
 
-            if (kioskError2 || !kioskData2)
+
+            if (kioskError2)
             {
                 return new Response(JSON.stringify(
                 {
@@ -103,7 +88,9 @@ Deno.serve(async (req) =>
             {
                 return new Response(JSON.stringify(
                 {
-                    status: "OK"
+                    status: "OK",
+                    "X-Kiosk-Token": btoa("{'kiosk_id': '" + kiosk_id + "'}"),
+                    "X-User-Token": btoa("{'user_id': '" + user_id + "'}")
                 }),
                 {
                     status: 200,

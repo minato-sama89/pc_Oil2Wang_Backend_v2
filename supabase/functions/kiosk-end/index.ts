@@ -44,9 +44,31 @@ Deno.serve(async (req) =>
         {
             const { user_id, kiosk_id } = await req.json();
 
+            const { data: accountData, error: accountError } = await supabaseKiosksEnd.from("accounts")
+                                                                                      .select("acc_id, \
+                                                                                               accumulated_weight, \
+                                                                                               accumulated_credit, \
+                                                                                               transaction_freq, \
+                                                                                               failure_freq")
+                                                                                      .eq("legacy_id", user_id)
+                                                                                      .single();
+
+            if (accountError || !accountData)
+            {
+                return new Response(JSON.stringify(
+                {
+                    status: "Error",
+                    message: "Data not found" 
+                }),
+                {
+                    status: 404,
+                    headers: corsHeaders
+                });
+            }
+
             const { data: kioskData, error: kioskError } = await supabaseKiosksEnd.from("kiosks")
                                                                                   .select("sensor_data")
-                                                                                  .eq("pair_id", user_id)
+                                                                                  .eq("pair_id", accountData.acc_id)
                                                                                   .single();
 
             if (kioskError || !kioskData)
@@ -62,21 +84,19 @@ Deno.serve(async (req) =>
                 });
             }
 
-            const updatedSensorData =
-            {
-                ...kioskData.sensor_data,
-                weight_scale: 0.0
-            };
+            const { data: _kioskData2, error: kioskError2 } = await supabaseKiosksEnd.from("kiosks")
+                                                                                     .update(
+                                                                                     {
+                                                                                         sensor_data:
+                                                                                         {
+                                                                                             ...kioskData.sensor_data,
+                                                                                             weight_scale: 0.0
+                                                                                         },
+                                                                                         pair_id: null
+                                                                                     })
+                                                                                     .eq("kiosk_id", kiosk_id);
 
-            const { data: kioskData2, error: kioskError2 } = await supabaseKiosksEnd.from("kiosks")
-                                                                                    .update(
-                                                                                    {
-                                                                                        sensor_data: updatedSensorData,
-                                                                                        pair_id: null
-                                                                                    })
-                                                                                    .eq("kiosk_id", kiosk_id);
-
-            if (kioskError2 || !kioskData2)
+            if (kioskError2)
             {
                 return new Response(JSON.stringify(
                 {
