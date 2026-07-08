@@ -94,10 +94,10 @@ Deno.serve(async (req) =>
 
     try
     {
-        if (req.method === "GET")
+        if (req.method === "POST")
         {
             const url = new URL(req.url);
-            const req_id = parseInt(url.pathname.split("/")[3]);
+            const req_id = parseInt(url.pathname.split("/")[2]);
             const { owner_username, owner_password, owner_id, owner_fullname, owner_address } = await req.json(); 
 
             if (req_id === 0 && authData2?.role === "admin")
@@ -115,8 +115,13 @@ Deno.serve(async (req) =>
                     });
                 }
 
+                const supabaseSystemOwners = createClient(
+                    Deno.env.get("SUPABASE_URL") ?? "",
+                    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+                );
+
                 const email = owner_username + "@test.com";
-                const { data: registerData, error: registerError } = await supabaseAdminOwners2.auth.admin.createUser(
+                const { data: registerData, error: registerError } = await supabaseSystemOwners.auth.admin.createUser(
                 {
                     email: email,
                     password: owner_password,
@@ -153,16 +158,17 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: accountData, error: accountError } = await supabaseAdminOwners2.from("accounts")
-                                                                                             .update(
-                                                                                             {
-                                                                                                legacy_id: owner_id,
-                                                                                                full_name: owner_fullname,
-                                                                                                address: owner_address
-                                                                                             })
-                                                                                             .eq("username", owner_username);
+                const { data: _accountData, error: accountError } = await supabaseAdminOwners2.from("accounts")
+                                                                                              .update(
+                                                                                              {
+                                                                                                  role: "owner",
+                                                                                                  legacy_id: owner_id,
+                                                                                                  full_name: owner_fullname,
+                                                                                                  address: owner_address
+                                                                                              })
+                                                                                              .eq("username", owner_username);
 
-                if (accountError || !accountData)
+                if (accountError)
                 {
                     return new Response(JSON.stringify(
                     {

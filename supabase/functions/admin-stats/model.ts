@@ -1,3 +1,9 @@
+interface KioskData
+{
+    total_weight: number;
+    total_credit: number;
+}
+
 interface AdminStatsData
 {
     accumulated_weight: number;
@@ -8,4 +14,4 @@ interface AdminStatsData
     kiosk_qty: number;
 }
 
-export type { AdminStatsData };
+export type { KioskData, AdminStatsData };

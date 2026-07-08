@@ -128,9 +128,9 @@ Deno.serve(async (req) =>
 
                     for (index == 0; index <= transactionData.length - 1; index++)
                     {
-                        const hour = transactionData[index].created_at.getHours();
-                        const day = transactionData[index].created_at.getDay();
-                        const month = transactionData[index].created_at.getMonth();
+                        const hour = new Date(transactionData[index].created_at).getHours();
+                        const day = new Date(transactionData[index].created_at).getDay();
+                        const month = new Date(transactionData[index].created_at).getMonth();
 
                         if (hour < 3)
                         {
@@ -244,9 +244,9 @@ Deno.serve(async (req) =>
 
                     for (index == 0; index <= transactionData.length - 1; index++)
                     {
-                        const hour = transactionData[index].created_at.getHours();
-                        const day = transactionData[index].created_at.getDay();
-                        const month = transactionData[index].created_at.getMonth();
+                        const hour = new Date(transactionData[index].created_at).getHours();
+                        const day = new Date(transactionData[index].created_at).getDay();
+                        const month = new Date(transactionData[index].created_at).getMonth();
 
                         if (hour < 3)
                         {

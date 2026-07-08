@@ -138,19 +138,19 @@ Deno.serve(async (req) =>
                 }
                 else
                 {
-                    const response: AdminTransactionData[] = [];
+                    const response: AdminTransactionData [] = [];
 
                     for (let index = 0; index <= transactionData.length - 1; index++)
                     {
                         response.push(
                         {
                             timestamp: transactionData[index]?.created_at,
-                            user_id: transactionData[index]?.accounts[0].legacy_id,
+                            user_id: transactionData[index]?.accounts?.[0]?.legacy_id,
                             kiosk_id: transactionData[index]?.kiosk_id,
-                            fullname: transactionData[index]?.accounts[0].full_name,
-                            phone_number: transactionData[index]?.accounts[0].phone_number,
-                            accno: transactionData[index]?.accounts[0].bank_accno,
-                            institution_name: transactionData[index]?.accounts[0].bank_name,
+                            fullname: transactionData[index]?.accounts?.[0]?.full_name,
+                            phone_number: transactionData[index]?.accounts?.[0]?.phone_number,
+                            accno: transactionData[index]?.accounts?.[0]?.bank_accno,
+                            institution_name: transactionData[index]?.accounts?.[0]?.bank_name,
                             oil_weight: transactionData[index]?.oil_weight,
                             price: transactionData[index]?.price
                         });
@@ -206,12 +206,12 @@ Deno.serve(async (req) =>
                         response.push(
                         {
                             timestamp: transactionData[index]?.created_at,
-                            user_id: transactionData[index]?.accounts[0].legacy_id,
+                            user_id: transactionData[index]?.accounts?.[0]?.legacy_id,
                             kiosk_id: transactionData[index]?.kiosk_id,
-                            fullname: transactionData[index]?.accounts[0].full_name,
-                            phone_number: transactionData[index]?.accounts[0].phone_number,
-                            accno: transactionData[index]?.accounts[0].bank_accno,
-                            institution_name: transactionData[index]?.accounts[0].bank_name,
+                            fullname: transactionData[index]?.accounts?.[0]?.full_name,
+                            phone_number: transactionData[index]?.accounts?.[0]?.phone_number,
+                            accno: transactionData[index]?.accounts?.[0]?.bank_accno,
+                            institution_name: transactionData[index]?.accounts?.[0]?.bank_name,
                             oil_weight: transactionData[index]?.oil_weight,
                             price: transactionData[index]?.price
                         });
@@ -305,12 +305,12 @@ Deno.serve(async (req) =>
                         response.push(
                         {
                             timestamp: transactionData[index]?.created_at,
-                            user_id: transactionData[index]?.accounts[0].legacy_id,
+                            user_id: transactionData[index]?.accounts?.[0]?.legacy_id,
                             kiosk_id: transactionData[index]?.kiosk_id,
-                            fullname: transactionData[index]?.accounts[0].full_name,
-                            phone_number: transactionData[index]?.accounts[0].phone_number,
-                            accno: transactionData[index]?.accounts[0].bank_accno,
-                            institution_name: transactionData[index]?.accounts[0].bank_name,
+                            fullname: transactionData[index]?.accounts?.[0]?.full_name,
+                            phone_number: transactionData[index]?.accounts?.[0]?.phone_number,
+                            accno: transactionData[index]?.accounts?.[0]?.bank_accno,
+                            institution_name: transactionData[index]?.accounts?.[0]?.bank_name,
                             oil_weight: transactionData[index]?.oil_weight,
                             price: transactionData[index]?.price
                         });
@@ -406,12 +406,12 @@ Deno.serve(async (req) =>
                         response.push(
                         {
                             timestamp: transactionData[index]?.created_at,
-                            user_id: transactionData[index]?.accounts[0].legacy_id,
+                            user_id: transactionData[index]?.accounts?.[0]?.legacy_id,
                             kiosk_id: transactionData[index]?.kiosk_id,
-                            fullname: transactionData[index]?.accounts[0].full_name,
-                            phone_number: transactionData[index]?.accounts[0].phone_number,
-                            accno: transactionData[index]?.accounts[0].bank_accno,
-                            institution_name: transactionData[index]?.accounts[0].bank_name,
+                            fullname: transactionData[index]?.accounts?.[0]?.full_name,
+                            phone_number: transactionData[index]?.accounts?.[0]?.phone_number,
+                            accno: transactionData[index]?.accounts?.[0]?.bank_accno,
+                            institution_name: transactionData[index]?.accounts?.[0]?.bank_name,
                             oil_weight: transactionData[index]?.oil_weight,
                             price: transactionData[index]?.price
                         });

@@ -5,7 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
-import { AdminStatsData } from "./model.ts";
+import { KioskData, AdminStatsData } from "./model.ts";
 import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
@@ -102,10 +102,8 @@ Deno.serve(async (req) =>
 
             if (owner_username.length === 0 && authData2?.role === "admin")
             {
-                const { data: kioskData, error: kioskError } = await supabaseAdminStats.from("kiosks")
-                                                                                       .select("total_weight:accumulated_weight.sum(), \
-                                                                                                total_credit:accumulated_credit.sum()")
-                                                                                       .single();
+                const { data: kioskData, error: kioskError } = await supabaseAdminStats.rpc("get_weight_and_credit_totals")
+                                                                                       .single<KioskData>();
 
                 if (kioskError || !kioskData)
                 {
@@ -240,11 +238,9 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: kioskData2, error: kioskError2 } = await supabaseAdminStats.from("kiosks")
-                                                                                         .select("total_weight:accumulated_weight.sum(), \
-                                                                                                  total_credit:accumulated_credit.sum()")
+                const { data: kioskData2, error: kioskError2 } = await supabaseAdminStats.rpc("get_weight_and_credit_totals")
                                                                                          .eq("owner_id", accountData.acc_id)
-                                                                                         .single();
+                                                                                         .single<KioskData>();
 
                 if (kioskError2 || !kioskData2)
                 {

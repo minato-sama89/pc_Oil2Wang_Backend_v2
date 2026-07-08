@@ -95,23 +95,41 @@ Deno.serve(async (req) =>
 
     try
     {
-        if (req.method === "GET")
+        if (req.method === "POST")
         {
             const url = new URL(req.url);
-            const req_id = parseInt(url.pathname.split("/")[3]);
+            const req_id = parseInt(url.pathname.split("/")[2]);
             const { kiosk_id, owner_id, kiosk_address, price_rate, price_min, price_max, availability } = await req.json(); 
 
             if (req_id === 0 && authData2?.role === "admin")
             {
-                const { data: kioskData, error: kioskError } = await supabaseAdminKiosks2.from("kiosks")
-                                                                                         .insert(
-                                                                                         {
-                                                                                             kiosk_id: kiosk_id,
-                                                                                             owner_id: owner_id,
-                                                                                             address: kiosk_address
-                                                                                         });
+                const { data: accountData, error: accountError } = await supabaseAdminKiosks2.from("accounts")
+                                                                                             .select("acc_id")
+                                                                                             .eq("legacy_id", owner_id)
+                                                                                             .single();
 
-                if (kioskError || !kioskData)
+                if (accountError || !authData2)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: _kioskData, error: kioskError } = await supabaseAdminKiosks2.from("kiosks")
+                                                                                          .insert(
+                                                                                          {
+                                                                                              kiosk_id: kiosk_id,
+                                                                                              owner_id: accountData.acc_id,
+                                                                                              address: kiosk_address
+                                                                                          });
+
+                if (kioskError)
                 {
                     return new Response(JSON.stringify(
                     {

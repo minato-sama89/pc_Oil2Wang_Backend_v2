@@ -145,8 +145,8 @@ Deno.serve(async (req) =>
                             timestamp: failureData[index]?.created_at,
                             user_id: failureData[index]?.user_id,
                             kiosk_id: failureData[index]?.kiosk_id,
-                            fullname: failureData[index]?.accounts[0].full_name,
-                            phone_number: failureData[index]?.accounts[0].phone_number,
+                            fullname: failureData[index]?.accounts?.[0]?.full_name,
+                            phone_number: failureData[index]?.accounts?.[0]?.phone_number,
                             oil_weight: failureData[index]?.oil_weight,
                             price: failureData[index]?.price,
                             failure_code: failureData[index]?.status_code
@@ -204,8 +204,8 @@ Deno.serve(async (req) =>
                             timestamp: failureData[index]?.created_at,
                             user_id: failureData[index]?.user_id,
                             kiosk_id: failureData[index]?.kiosk_id,
-                            fullname: failureData[index]?.accounts[0].full_name,
-                            phone_number: failureData[index]?.accounts[0].phone_number,
+                            fullname: failureData[index]?.accounts?.[0]?.full_name,
+                            phone_number: failureData[index]?.accounts?.[0]?.phone_number,
                             oil_weight: failureData[index]?.oil_weight,
                             price: failureData[index]?.price,
                             failure_code: failureData[index]?.status_code
@@ -302,8 +302,8 @@ Deno.serve(async (req) =>
                             timestamp: failureData[index]?.created_at,
                             user_id: failureData[index]?.user_id,
                             kiosk_id: failureData[index]?.kiosk_id,
-                            fullname: failureData[index]?.accounts[0].full_name,
-                            phone_number: failureData[index]?.accounts[0].phone_number,
+                            fullname: failureData[index]?.accounts?.[0]?.full_name,
+                            phone_number: failureData[index]?.accounts?.[0]?.phone_number,
                             oil_weight: failureData[index]?.oil_weight,
                             price: failureData[index]?.price,
                             failure_code: failureData[index]?.status_code
@@ -402,8 +402,8 @@ Deno.serve(async (req) =>
                             timestamp: failureData[index]?.created_at,
                             user_id: failureData[index]?.user_id,
                             kiosk_id: failureData[index]?.kiosk_id,
-                            fullname: failureData[index]?.accounts[0].full_name,
-                            phone_number: failureData[index]?.accounts[0].phone_number,
+                            fullname: failureData[index]?.accounts?.[0]?.full_name,
+                            phone_number: failureData[index]?.accounts?.[0]?.phone_number,
                             oil_weight: failureData[index]?.oil_weight,
                             price: failureData[index]?.price,
                             failure_code: failureData[index]?.status_code

@@ -104,18 +104,18 @@ Deno.serve(async (req) =>
 
             if (owner_username.length === 0 && authData2?.role === "admin")
             {
-                const { data: ownerData, error: ownerError } = await supabaseAdminOwners.from("owners")
+                const { data: ownerData, error: ownerError } = await supabaseAdminOwners.from("accounts")
                                                                                         .select("username, \
-                                                                                                 legacy_id, \
+                                                                                                 acc_id, \
                                                                                                  full_name, \
                                                                                                  address")
+                                                                                        .eq("role", "owner")
                                                                                         .order("legacy_id",
                                                                                         {
                                                                                             ascending: true 
                                                                                         })
                                                                                         .range(parseInt(skip),
                                                                                                parseInt(limit));
-
 
                 if (ownerError || !ownerData)
                 {
@@ -130,14 +130,14 @@ Deno.serve(async (req) =>
                 }
                 else
                 {
-                    const response: AdminOwnerData[] = [];
+                    const response: AdminOwnerData [] = [];
 
                     for (let index = 0; index <= ownerData.length - 1; index++)
                     {
                         response.push(
                         {
                             owner_username: ownerData[index]?.username,
-                            owner_id: ownerData[index]?.legacy_id,
+                            owner_id: ownerData[index]?.acc_id,
                             owner_fullname: ownerData[index]?.full_name,
                             owner_address: ownerData[index]?.address
                         });

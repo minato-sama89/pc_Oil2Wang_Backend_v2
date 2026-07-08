@@ -94,22 +94,22 @@ Deno.serve(async (req) =>
 
     try
     {
-        if (req.method === "GET")
+        if (req.method === "POST")
         {
             const url = new URL(req.url);
-            const req_id = parseInt(url.pathname.split("/")[3]);
+            const req_id = parseInt(url.pathname.split("/")[2]);
             const { user_id, kiosk_id } = await req.json(); 
 
             if (req_id === 0)
             {
-                const { data: kioskData, error: kioskError } = await supabaseAdminUsers2.from("kiosks")
-                                                                                        .update(
-                                                                                        {
-                                                                                            pair_id: null
-                                                                                        })
-                                                                                        .eq("kiosk_id", kiosk_id);
+                const { data: _kioskData, error: kioskError } = await supabaseAdminUsers2.from("kiosks")
+                                                                                         .update(
+                                                                                         {
+                                                                                             pair_id: null
+                                                                                         })
+                                                                                         .eq("kiosk_id", kiosk_id);
 
-                if (kioskError || !kioskData)
+                if (kioskError)
                 {
                     return new Response(JSON.stringify(
                     {

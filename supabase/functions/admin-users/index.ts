@@ -100,7 +100,7 @@ Deno.serve(async (req) =>
             const url = new URL(req.url);
             const skip = url.searchParams.get("skip") ?? "0";
             const limit = url.searchParams.get("limit") ?? "0";
-            const search_criteria = url.searchParams.get("user_id") ?? "";
+            const search_criteria = url.searchParams.get("username") ?? "";
             const search_string = url.searchParams.get("search_string") ?? "";
 
             if (!search_string && !search_criteria)
@@ -117,13 +117,8 @@ Deno.serve(async (req) =>
                                                                                                     transaction_freq, \
                                                                                                     failure_freq")
                                                                                            .eq("role", "user")
-                                                                                           .order("created_at",
-                                                                                           {
-                                                                                               ascending: false 
-                                                                                           })
                                                                                            .range(parseInt(skip),
                                                                                                   parseInt(limit));
-
 
                 if (accountError || !accountData)
                 {
@@ -180,10 +175,6 @@ Deno.serve(async (req) =>
                                                                                            .or("username.ilike.%" + search_string + "%" +
                                                                                                ",full_name.ilike.%" + search_string + "%" +
                                                                                                ",legacy_id.ilike.%" + search_string)
-                                                                                           .order("created_at",
-                                                                                           {
-                                                                                               ascending: false 
-                                                                                           })
                                                                                            .range(parseInt(skip),
                                                                                                   parseInt(limit));
 

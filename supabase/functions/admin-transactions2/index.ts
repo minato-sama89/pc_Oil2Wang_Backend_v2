@@ -94,18 +94,17 @@ Deno.serve(async (req) =>
 
     try
     {
-        if (req.method === "GET")
+        if (req.method === "POST")
         {
             const url = new URL(req.url);
-            const req_id = parseInt(url.pathname.split("/")[3]);
-            const { user_id, kiosk_id, timestamp, oil_weight, status_code, price, inc_weight, inc_price } = await req.json();
+            const req_id = parseInt(url.pathname.split("/")[2]);
+            const { user_id, kiosk_id, timestamp, oil_weight, price, status_code, inc_weight, inc_price } = await req.json();
 
             const { data: accountData, error: accountError } = await supabaseAdminTransactions2.from("accounts")
                                                                                                .select("acc_id, \
                                                                                                         accumulated_weight, \
                                                                                                         accumulated_credit, \
-                                                                                                        transaction_freq, \
-                                                                                                        failure_freq")
+                                                                                                        transaction_freq")
                                                                                                .eq("legacy_id", user_id)
                                                                                                .single();
 
@@ -126,8 +125,7 @@ Deno.serve(async (req) =>
                                                                                            .select("price_rate, \
                                                                                                     accumulated_weight, \
                                                                                                     accumulated_credit, \
-                                                                                                    transaction_freq, \
-                                                                                                    failure_freq")
+                                                                                                    transaction_freq")
                                                                                            .eq("kiosk_id", kiosk_id)
                                                                                            .single();
 
@@ -146,17 +144,17 @@ Deno.serve(async (req) =>
 
             if (req_id === 0)
             {
-                const { data: transactionData, error: transactionError } = await supabaseAdminTransactions2.from("transactions")
-                                                                                                           .insert(
-                                                                                                           {
-                                                                                                               user_id: accountData.acc_id,
-                                                                                                               kiosk_id: kiosk_id,
-                                                                                                               oil_weight: oil_weight.toFixed(4),
-                                                                                                               price: (Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2),
-                                                                                                               status_code: status_code
-                                                                                                           });
+                const { data: _transactionData, error: transactionError } = await supabaseAdminTransactions2.from("transactions")
+                                                                                                            .insert(
+                                                                                                            {
+                                                                                                                user_id: accountData.acc_id,
+                                                                                                                kiosk_id: kiosk_id,
+                                                                                                                oil_weight: oil_weight.toFixed(4),
+                                                                                                                price: (Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2),
+                                                                                                                status_code: status_code
+                                                                                                            });
 
-                if (transactionError || !transactionData)
+                if (transactionError)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -169,16 +167,16 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: accountData2, error: accountError2 } = await supabaseAdminTransactions2.from("accounts")
-                                                                                                     .update(
-                                                                                                     {
-                                                                                                         accumlated_weight: accountData.accumulated_weight + Number(oil_weight.toFixed(4)),
-                                                                                                         accumulated_credit: accountData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
-                                                                                                         transaction_freq: accountData.transaction_freq + 1
-                                                                                                     })
-                                                                                                     .eq("acc_id", accountData.acc_id);
+                const { data: _accountData2, error: accountError2 } = await supabaseAdminTransactions2.from("accounts")
+                                                                                                      .update(
+                                                                                                      {
+                                                                                                          accumulated_weight: accountData.accumulated_weight + Number(oil_weight.toFixed(4)),
+                                                                                                          accumulated_credit: accountData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                          transaction_freq: accountData.transaction_freq + 1
+                                                                                                      })
+                                                                                                      .eq("acc_id", accountData.acc_id);
 
-                if (accountError2 || !accountData2)
+                if (accountError2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -191,16 +189,16 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: kioskData2, error: kioskError2 } = await supabaseAdminTransactions2.from("kiosks")
-                                                                                                 .update(
-                                                                                                 {
-                                                                                                     accumlated_weight: kioskData.accumulated_weight + Number(oil_weight.toFixed(4)),
-                                                                                                     accumulated_credit: kioskData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
-                                                                                                     transaction_freq: kioskData.transaction_freq + 1
-                                                                                                 })
-                                                                                                 .eq("kiosk_id", kiosk_id);
+                const { data: _kioskData2, error: kioskError2 } = await supabaseAdminTransactions2.from("kiosks")
+                                                                                                  .update(
+                                                                                                  {
+                                                                                                      accumulated_weight: kioskData.accumulated_weight + Number(oil_weight.toFixed(4)),
+                                                                                                      accumulated_credit: kioskData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                      transaction_freq: kioskData.transaction_freq + 1
+                                                                                                  })
+                                                                                                  .eq("kiosk_id", kiosk_id);
 
-                if (kioskError2 || !kioskData2)
+                if (kioskError2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -226,16 +224,16 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 1)
             {
-                const { data: transactionData, error: transactionError } = await supabaseAdminTransactions2.from("transactions")
-                                                                                                           .update(
-                                                                                                           {
-                                                                                                               oil_weight: oil_weight.toFixed(4),
-                                                                                                               price: price.toFixed(2),
-                                                                                                               status_code: status_code
-                                                                                                           })
-                                                                                                           .eq("user_id", accountData.acc_id);
+                const { data: _transactionData, error: transactionError } = await supabaseAdminTransactions2.from("transactions")
+                                                                                                            .update(
+                                                                                                            {
+                                                                                                                oil_weight: oil_weight.toFixed(4),
+                                                                                                                price: price.toFixed(2),
+                                                                                                                status_code: status_code
+                                                                                                            })
+                                                                                                            .eq("user_id", accountData.acc_id);
 
-                if (transactionError || !transactionData)
+                if (transactionError)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -248,15 +246,15 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: accountData2, error: accountError2 } = await supabaseAdminTransactions2.from("accounts")
-                                                                                                     .update(
-                                                                                                     {
-                                                                                                         accumlated_weight: accountData.accumulated_weight + Number(inc_weight.toFixed(4)),
-                                                                                                         accumulated_credit: accountData.accumulated_credit + Number(inc_price.toFixed(2))
-                                                                                                     })
-                                                                                                     .eq("acc_id", accountData.acc_id);
+                const { data: _accountData2, error: accountError2 } = await supabaseAdminTransactions2.from("accounts")
+                                                                                                      .update(
+                                                                                                      {
+                                                                                                          accumulated_weight: accountData.accumulated_weight + Number(inc_weight.toFixed(4)),
+                                                                                                          accumulated_credit: accountData.accumulated_credit + Number(inc_price.toFixed(2))
+                                                                                                      })
+                                                                                                      .eq("acc_id", accountData.acc_id);
 
-                if (accountError2 || !accountData2)
+                if (accountError2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -269,15 +267,15 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: kioskData2, error: kioskError2 } = await supabaseAdminTransactions2.from("kiosks")
-                                                                                                 .update(
-                                                                                                 {
-                                                                                                     accumlated_weight: kioskData.accumulated_weight + Number(inc_weight.toFixed(4)),
-                                                                                                     accumulated_credit: kioskData.accumulated_credit + Number(inc_price.toFixed(2))
-                                                                                                 })
-                                                                                                 .eq("kiosk_id", kiosk_id);
+                const { data: _kioskData2, error: kioskError2 } = await supabaseAdminTransactions2.from("kiosks")
+                                                                                                  .update(
+                                                                                                  {
+                                                                                                      accumulated_weight: kioskData.accumulated_weight + Number(inc_weight.toFixed(4)),
+                                                                                                      accumulated_credit: kioskData.accumulated_credit + Number(inc_price.toFixed(2))
+                                                                                                  })
+                                                                                                  .eq("kiosk_id", kiosk_id);
 
-                if (kioskError2 || !kioskData2)
+                if (kioskError2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -303,15 +301,15 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 2)
             {
-                const { data: transactionData, error: transactionError } = await supabaseAdminTransactions2.from("transactions")
-                                                                                                           .delete()
-                                                                                                           .match(
+                const { data: _transactionData, error: transactionError } = await supabaseAdminTransactions2.from("transactions")
+                                                                                                            .delete()
+                                                                                                            .match(
                                                                                                             {
                                                                                                                 user_id: accountData.acc_id,
                                                                                                                 created_at: timestamp
                                                                                                             });
 
-                if (transactionError || !transactionData)
+                if (transactionError)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -324,15 +322,16 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: accountData2, error: accountError2 } = await supabaseAdminTransactions2.from("accounts")
-                                                                                                     .update(
-                                                                                                     {
-                                                                                                         accumlated_weight: accountData.accumulated_weight - Number(oil_weight.toFixed(4)),
-                                                                                                         accumulated_credit: accountData.accumulated_credit - Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2))
-                                                                                                     })
-                                                                                                     .eq("acc_id", accountData.acc_id);
+                const { data: _accountData2, error: accountError2 } = await supabaseAdminTransactions2.from("accounts")
+                                                                                                      .update(
+                                                                                                      {
+                                                                                                          accumulated_weight: accountData.accumulated_weight - Number(oil_weight.toFixed(4)),
+                                                                                                          accumulated_credit: accountData.accumulated_credit - Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                          transaction_freq: accountData.transaction_freq - 1
+                                                                                                      })
+                                                                                                      .eq("acc_id", accountData.acc_id);
 
-                if (accountError2 || !accountData2)
+                if (accountError2)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -345,15 +344,16 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: kioskData2, error: kioskError2 } = await supabaseAdminTransactions2.from("kiosks")
-                                                                                                 .update(
-                                                                                                 {
-                                                                                                     accumlated_weight: kioskData.accumulated_weight - Number(oil_weight.toFixed(4)),
-                                                                                                     accumulated_credit: kioskData.accumulated_credit - Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2))
-                                                                                                 })
-                                                                                                 .eq("kiosk_id", kiosk_id);
+                const { data: _kioskData2, error: kioskError2 } = await supabaseAdminTransactions2.from("kiosks")
+                                                                                                  .update(
+                                                                                                  {
+                                                                                                      accumulated_weight: kioskData.accumulated_weight - Number(oil_weight.toFixed(4)),
+                                                                                                      accumulated_credit: kioskData.accumulated_credit - Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                      transaction_freq: kioskData.transaction_freq - 1
+                                                                                                  })
+                                                                                                  .eq("kiosk_id", kiosk_id);
 
-                if (kioskError2 || !kioskData2)
+                if (kioskError2)
                 {
                     return new Response(JSON.stringify(
                     {

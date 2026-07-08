@@ -94,25 +94,26 @@ Deno.serve(async (req) =>
 
     try
     {
-        if (req.method === "GET")
-        {
+        if (req.method === "POST")
+        {   
             const url = new URL(req.url);
-            const req_id = parseInt(url.pathname.split("/")[3]);
-            const { title, message, created_at, starts_at, expires_at } = await req.json();
+            const req_id = parseInt(url.pathname.split("/")[2]);
+            const { title, message, created_at, starts_at, expires_at, target_role } = await req.json();
 
             if (req_id === 0)
             {
-                const { data: infoData, error: infoError } = await supabaseAdminInfos.from("infos")
-                                                                                     .insert(
-                                                                                     {
-                                                                                         title: title,
-                                                                                         message: message,
-                                                                                         created_at: new Date(),
-                                                                                         starts_at: starts_at,
-                                                                                         expires_at: expires_at
-                                                                                     });
+                const { data: _infoData, error: infoError } = await supabaseAdminInfos.from("infos")
+                                                                                      .insert(
+                                                                                      {
+                                                                                          title: title,
+                                                                                          message: message,
+                                                                                          created_at: new Date(),
+                                                                                          starts_at: new Date(starts_at),
+                                                                                          expires_at: new Date(expires_at),
+                                                                                          target_role: target_role
+                                                                                      });
 
-                if (infoError || !infoData)
+                if (infoError)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -142,7 +143,8 @@ Deno.serve(async (req) =>
                                                                                          title: title,
                                                                                          message: message,
                                                                                          starts_at: starts_at,
-                                                                                         expires_at: expires_at
+                                                                                         expires_at: expires_at,
+                                                                                         target_role: target_role
                                                                                      })
                                                                                      .eq("created_at", created_at);
 
