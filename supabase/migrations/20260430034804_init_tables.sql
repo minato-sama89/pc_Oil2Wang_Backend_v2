@@ -1,6 +1,6 @@
 -- 1. Create Custom ENUM Types
 CREATE TYPE user_role AS ENUM ('admin', 'owner', 'user');
-CREATE TYPE target_audience AS ENUM ('all', 'user', 'owner');
+CREATE TYPE target_role AS ENUM ('all', 'owner', 'user');
 
 -- 2. Create ACCOUNTS Table
 CREATE TABLE public.accounts (
@@ -24,16 +24,16 @@ CREATE TABLE public.accounts (
 
 -- 3. Create KIOSKS Table
 CREATE TABLE public.kiosks (
-    kiosk_id TEXT PRIMARY KEY,
-    owner_id UUID REFERENCES public.accounts(acc_id),
-    pair_id UUID REFERENCES public.accounts(acc_id),
+    kiosk_id TEXT PRIMARY KEY NOT NULL,
+    owner_id UUID REFERENCES public.accounts(acc_id) ON DELETE SET NULL,
+    pair_id UUID REFERENCES public.accounts(acc_id) ON DELETE SET NULL,
     address TEXT,
     is_available BOOLEAN DEFAULT false,
     transaction_freq INT DEFAULT 0,
     failure_freq INT DEFAULT 0,
     accumulated_weight DECIMAL(10, 2) DEFAULT 0.00,
     accumulated_credit DECIMAL(10, 2) DEFAULT 0.00,
-    sensor_data JSONB DEFAULT '{}'::jsonb,
+    sensor_data JSONB DEFAULT '{"weight_scale": 0.0, "density_sensor": 0.0, "level_sensor": 0.0}'::jsonb,
     price_rate DECIMAL(10, 2) DEFAULT 2.50,
     price_min DECIMAL(10, 2) DEFAULT 1.50,
     price_max DECIMAL(10, 2) DEFAULT 3.50,
@@ -45,27 +45,31 @@ CREATE TABLE public.kiosks (
 
 -- 4. Create TRANSACTIONS Table
 CREATE TABLE public.transactions (
-    transaction_id SERIAL PRIMARY KEY,
-    user_id UUID REFERENCES public.accounts(acc_id),
+    transaction_id SERIAL PRIMARY KEY NOT NULL,
+    user_id UUID REFERENCES public.accounts(acc_id) ON DELETE SET NULL,
     kiosk_id TEXT REFERENCES public.kiosks(kiosk_id),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     oil_weight DECIMAL(10, 2) NOT NULL,
     price DECIMAL(10, 2) NOT NULL,
-    status_code INT DEFAULT 0
+    status_code INT DEFAULT 0,
+    backup_delete JSONB DEFAULT '{}'::jsonb,
+    CONSTRAINT oil_weight_check CHECK (oil_weight >= 0),
+    CONSTRAINT price_check CHECK (price >= 0)
 );
 
 -- 5. Create INFOS Table
 CREATE TABLE public.infos (
-    info_id SERIAL PRIMARY KEY,
+    info_id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
     title TEXT NOT NULL,
     message TEXT NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     starts_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     expires_at TIMESTAMP WITH TIME ZONE,
     target_role target_audience DEFAULT 'all'
+    CONSTRAINT check_future_dates CHECK (starts_at >= created_at AND expires_at >= created_at)
 );
 
--- 6. Trigger Function for Auth Sync
+-- 6. Trigger Function for Copying Relevant Data Into Profile Table
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger AS $$
 BEGIN
@@ -74,18 +78,39 @@ BEGIN
         new.id, 
         new.email, 
         COALESCE(new.raw_user_meta_data->>'username', 'user_' || substr(new.id::text, 1, 8)), 
-        'user'
+        COALESCE(new.raw_user_meta_data->>'role', 'user')
     );
     RETURN new;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Create the Trigger
+-- 7. Trigger Function for Backing Up Basic Account Data Before Account Deletion
+CREATE OR REPLACE FUNCTION public.handle_before_user_delete()
+RETURNS trigger AS $$
+BEGIN
+    UPDATE public.transactions
+    SET backup_delete = jsonb_build_object(
+        'legacy_id', OLD.legacy_id,
+        'username', OLD.username,
+        'email', OLD.email
+    )
+    WHERE user_id = OLD.acc_id;
+
+    RETURN OLD;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 8. Create the Post-Auth Trigger
 CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
--- 7. Enable RLS (as requested, with no policies yet)
+-- 9. Create the Pre-Delete Trigger
+CREATE TRIGGER before_account_deleted
+    BEFORE DELETE ON public.accounts
+    FOR EACH ROW EXECUTE PROCEDURE public.handle_before_user_delete();
+
+-- 10. Enable RLS (as requested, with no policies yet)
 ALTER TABLE public.accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.kiosks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
