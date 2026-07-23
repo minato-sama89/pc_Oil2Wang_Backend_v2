@@ -17,7 +17,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    const supabaseUsersLogin = createClient(
+    const supabaseAdminLogin = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
@@ -42,7 +42,7 @@ Deno.serve(async (req) =>
             }
 
 			const role = username.slice(0, 5) === "admin" ? "admin" : "owner";
-            const { data: accountData, error: accountError } = await supabaseUsersLogin.from("accounts")
+            const { data: accountData, error: accountError } = await supabaseAdminLogin.from("accounts")
                                                                                        .select("email")
                                                                                        .match(
                                                                                        {
@@ -64,7 +64,7 @@ Deno.serve(async (req) =>
                 });
             }
 
-            const { data: loginData, error: loginError } = await supabaseUsersLogin.auth.signInWithPassword(
+            const { data: loginData, error: loginError } = await supabaseAdminLogin.auth.signInWithPassword(
             {
                 email: accountData.email,
                 password: password

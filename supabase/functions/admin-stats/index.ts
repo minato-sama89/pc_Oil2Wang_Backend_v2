@@ -5,7 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
-import { KioskData, AdminStatsData } from "./model.ts";
+import { KioskSumData, AdminStatsData } from "./model.ts";
 import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
@@ -102,8 +102,10 @@ Deno.serve(async (req) =>
 
             if (owner_username.length === 0 && authData2?.role === "admin")
             {
-                const { data: kioskData, error: kioskError } = await supabaseAdminStats.rpc("get_weight_and_credit_totals")
-                                                                                       .single<KioskData>();
+                const { data: kioskData, error: kioskError } = await supabaseAdminStats.from("kiosks")
+                                                                                       .select(`accumulated_weight:accumulated_weight.sum(),
+                                                                                                accumulated_credit:accumulated_credit.sum()`)
+                                                                                       .single<KioskSumData>();
 
                 if (kioskError || !kioskData)
                 {
@@ -141,7 +143,7 @@ Deno.serve(async (req) =>
                     return new Response(JSON.stringify(
                     {
                         status: "Error",
-                        message: "Data not found" 
+                        message: "Data not found"
                     }),
                     {
                         status: 404,
@@ -182,8 +184,8 @@ Deno.serve(async (req) =>
                 {
                     const response: AdminStatsData = 
                     {
-                        accumulated_weight: kioskData.total_weight ?? 0,
-                        accumulated_credit: kioskData.total_credit ?? 0,
+                        accumulated_weight: kioskData?.accumulated_weight ?? 0,
+                        accumulated_credit: kioskData?.accumulated_credit ?? 0,
                         transaction_freq: countSuccess.count || 0,
                         failure_freq: countFailure.count || 0,
                         users_qty: countAccounts.count || 0,
@@ -238,9 +240,11 @@ Deno.serve(async (req) =>
                     });
                 }
 
-                const { data: kioskData2, error: kioskError2 } = await supabaseAdminStats.rpc("get_weight_and_credit_totals")
+                const { data: kioskData2, error: kioskError2 } = await supabaseAdminStats.from("kiosks")
+                                                                                         .select(`accumulated_weight:accumulated_weight.sum(),
+                                                                                                  accumulated_credit:accumulated_credit.sum()`)
                                                                                          .eq("owner_id", accountData.acc_id)
-                                                                                         .single<KioskData>();
+                                                                                         .single<KioskSumData>();
 
                 if (kioskError2 || !kioskData2)
                 {
@@ -322,8 +326,8 @@ Deno.serve(async (req) =>
                 {
                     const response: AdminStatsData = 
                     {
-                        accumulated_weight: kioskData2.total_weight ?? 0.0,
-                        accumulated_credit: kioskData2.total_credit ?? 0.0,
+                        accumulated_weight: kioskData2?.accumulated_weight ?? 0.0,
+                        accumulated_credit: kioskData2?.accumulated_credit ?? 0.0,
                         transaction_freq: countSuccess.count || 0,
                         failure_freq: countFailure.count || 0,
                         users_qty: countAccounts.count || 0,

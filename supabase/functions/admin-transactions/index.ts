@@ -5,7 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
-import { AdminTransactionData } from "./model.ts";
+import { TransactionJoinData, AdminTransactionData } from "./model.ts";
 import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
@@ -106,24 +106,25 @@ Deno.serve(async (req) =>
             if (!owner_username && authData2?.role === "admin" && !search_string)
             {
                 const { data: transactionData, error: transactionError } = await supabaseAdminTransactions.from("transactions")
-                                                                                                          .select("user_id, \
-                                                                                                                   kiosk_id, \
-                                                                                                                   created_at, \
-                                                                                                                   oil_weight, \
-                                                                                                                   price, \
-                                                                                                                   accounts!acc_id( \
-                                                                                                                       legacy_id, \
-                                                                                                                       full_name, \
-                                                                                                                       phone_number, \
-                                                                                                                       bank_accno, \
-                                                                                                                       bank_name)")
+                                                                                                          .select(`user_id,
+                                                                                                                   kiosk_id,
+                                                                                                                   created_at,
+                                                                                                                   oil_weight,
+                                                                                                                   price,
+                                                                                                                   accounts!acc_id(
+                                                                                                                       legacy_id,
+                                                                                                                       full_name,
+                                                                                                                       phone_number,
+                                                                                                                       bank_accno,
+                                                                                                                       bank_name)`)
                                                                                                           .eq("status_code", 0)
                                                                                                           .order("created_at",
                                                                                                           {
                                                                                                               ascending: false 
                                                                                                           })
                                                                                                           .range(parseInt(skip),
-                                                                                                                 parseInt(limit));
+                                                                                                                 parseInt(limit))
+                                                                                                          .overrideTypes<TransactionJoinData []>();
 
                 if (transactionError || !transactionData)
                 {
@@ -145,12 +146,12 @@ Deno.serve(async (req) =>
                         response.push(
                         {
                             timestamp: transactionData[index]?.created_at,
-                            user_id: transactionData[index]?.accounts?.[0]?.legacy_id,
+                            user_id: transactionData[index]?.accounts?.legacy_id ?? "",
                             kiosk_id: transactionData[index]?.kiosk_id,
-                            fullname: transactionData[index]?.accounts?.[0]?.full_name,
-                            phone_number: transactionData[index]?.accounts?.[0]?.phone_number,
-                            accno: transactionData[index]?.accounts?.[0]?.bank_accno,
-                            institution_name: transactionData[index]?.accounts?.[0]?.bank_name,
+                            fullname: transactionData[index]?.accounts?.full_name ?? "",
+                            phone_number: transactionData[index]?.accounts?.phone_number ?? "",
+                            accno: transactionData[index]?.accounts?.bank_accno ?? "",
+                            institution_name: transactionData[index]?.accounts?.bank_name ?? 0,
                             oil_weight: transactionData[index]?.oil_weight,
                             price: transactionData[index]?.price
                         });
@@ -165,17 +166,17 @@ Deno.serve(async (req) =>
             else if (!owner_username && authData2?.role === "admin" && search_string)
             {
                 const { data: transactionData, error: transactionError } = await supabaseAdminTransactions.from("transactions")
-                                                                                                          .select("user_id, \
-                                                                                                                   kiosk_id, \
-                                                                                                                   created_at, \
-                                                                                                                   oil_weight, \
-                                                                                                                   price, \
-                                                                                                                   accounts!acc_id( \
-                                                                                                                       legacy_id,\
-                                                                                                                       full_name, \
-                                                                                                                       phone_number, \
-                                                                                                                       bank_accno, \
-                                                                                                                       bank_name)")
+                                                                                                          .select(`user_id,
+                                                                                                                   kiosk_id,
+                                                                                                                   created_at,
+                                                                                                                   oil_weight,
+                                                                                                                   price,
+                                                                                                                   accounts!acc_id(
+                                                                                                                       legacy_id,
+                                                                                                                       full_name,
+                                                                                                                       phone_number,
+                                                                                                                       bank_accno,
+                                                                                                                       bank_name)`)
                                                                                                           .eq("status_code", 0)
                                                                                                           .or("accounts!acc_id.legacy_id.ilike.%" + search_string + "%" + 
                                                                                                               ",accounts!acc_id.full_name.ilike.%" + search_string + "%")
@@ -184,7 +185,8 @@ Deno.serve(async (req) =>
                                                                                                               ascending: false 
                                                                                                           })
                                                                                                           .range(parseInt(skip),
-                                                                                                                 parseInt(limit));
+                                                                                                                 parseInt(limit))
+                                                                                                          .overrideTypes<TransactionJoinData []>();
 
                 if (transactionError || !transactionData)
                 {
@@ -206,12 +208,12 @@ Deno.serve(async (req) =>
                         response.push(
                         {
                             timestamp: transactionData[index]?.created_at,
-                            user_id: transactionData[index]?.accounts?.[0]?.legacy_id,
+                            user_id: transactionData[index]?.accounts?.legacy_id ?? "",
                             kiosk_id: transactionData[index]?.kiosk_id,
-                            fullname: transactionData[index]?.accounts?.[0]?.full_name,
-                            phone_number: transactionData[index]?.accounts?.[0]?.phone_number,
-                            accno: transactionData[index]?.accounts?.[0]?.bank_accno,
-                            institution_name: transactionData[index]?.accounts?.[0]?.bank_name,
+                            fullname: transactionData[index]?.accounts?.full_name ?? "",
+                            phone_number: transactionData[index]?.accounts?.phone_number ?? "",
+                            accno: transactionData[index]?.accounts?.bank_accno ?? "",
+                            institution_name: transactionData[index]?.accounts?.bank_name ?? 0,
                             oil_weight: transactionData[index]?.oil_weight,
                             price: transactionData[index]?.price
                         });
@@ -265,17 +267,17 @@ Deno.serve(async (req) =>
                 }
 
                 const { data: transactionData, error: transactionError } = await supabaseAdminTransactions.from("transactions")
-                                                                                                          .select("user_id, \
-                                                                                                                   kiosk_id, \
-                                                                                                                   created_at, \
-                                                                                                                   oil_weight, \
-                                                                                                                   price, \
-                                                                                                                   accounts!acc_id( \
-                                                                                                                       legacy_id, \
-                                                                                                                       full_name, \
-                                                                                                                       phone_number, \
-                                                                                                                       bank_accno, \
-                                                                                                                       bank_name)")
+                                                                                                          .select(`user_id,
+                                                                                                                   kiosk_id,
+                                                                                                                   created_at,
+                                                                                                                   oil_weight,
+                                                                                                                   price,
+                                                                                                                   accounts!acc_id(
+                                                                                                                       legacy_id,
+                                                                                                                       full_name,
+                                                                                                                       phone_number,
+                                                                                                                       bank_accno,
+                                                                                                                       bank_name)`)
                                                                                                           .in("kiosk_id", kioskData.map(data => data.kiosk_id))
                                                                                                           .eq("status_code", 0)
                                                                                                           .order("created_at",
@@ -283,7 +285,8 @@ Deno.serve(async (req) =>
                                                                                                               ascending: false 
                                                                                                           })
                                                                                                           .range(parseInt(skip),
-                                                                                                                 parseInt(limit));
+                                                                                                                 parseInt(limit))
+                                                                                                          .overrideTypes<TransactionJoinData []>();
 
                 if (transactionError || !transactionData)
                 {
@@ -305,12 +308,12 @@ Deno.serve(async (req) =>
                         response.push(
                         {
                             timestamp: transactionData[index]?.created_at,
-                            user_id: transactionData[index]?.accounts?.[0]?.legacy_id,
+                            user_id: transactionData[index]?.accounts?.legacy_id ?? "",
                             kiosk_id: transactionData[index]?.kiosk_id,
-                            fullname: transactionData[index]?.accounts?.[0]?.full_name,
-                            phone_number: transactionData[index]?.accounts?.[0]?.phone_number,
-                            accno: transactionData[index]?.accounts?.[0]?.bank_accno,
-                            institution_name: transactionData[index]?.accounts?.[0]?.bank_name,
+                            fullname: transactionData[index]?.accounts?.full_name ?? "",
+                            phone_number: transactionData[index]?.accounts?.phone_number ?? "",
+                            accno: transactionData[index]?.accounts?.bank_accno ?? "",
+                            institution_name: transactionData[index]?.accounts?.bank_name ?? 0,
                             oil_weight: transactionData[index]?.oil_weight,
                             price: transactionData[index]?.price
                         });
@@ -384,7 +387,8 @@ Deno.serve(async (req) =>
                                                                                                               ascending: false 
                                                                                                           })
                                                                                                           .range(parseInt(skip),
-                                                                                                                 parseInt(limit));
+                                                                                                                 parseInt(limit))
+                                                                                                          .overrideTypes<TransactionJoinData []>();
 
                 if (transactionError || !transactionData)
                 {
@@ -406,12 +410,12 @@ Deno.serve(async (req) =>
                         response.push(
                         {
                             timestamp: transactionData[index]?.created_at,
-                            user_id: transactionData[index]?.accounts?.[0]?.legacy_id,
+                            user_id: transactionData[index]?.accounts?.legacy_id ?? "",
                             kiosk_id: transactionData[index]?.kiosk_id,
-                            fullname: transactionData[index]?.accounts?.[0]?.full_name,
-                            phone_number: transactionData[index]?.accounts?.[0]?.phone_number,
-                            accno: transactionData[index]?.accounts?.[0]?.bank_accno,
-                            institution_name: transactionData[index]?.accounts?.[0]?.bank_name,
+                            fullname: transactionData[index]?.accounts?.full_name ?? "",
+                            phone_number: transactionData[index]?.accounts?.phone_number ?? "",
+                            accno: transactionData[index]?.accounts?.bank_accno ?? "",
+                            institution_name: transactionData[index]?.accounts?.bank_name ?? 0,
                             oil_weight: transactionData[index]?.oil_weight,
                             price: transactionData[index]?.price
                         });

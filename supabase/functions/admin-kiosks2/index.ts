@@ -162,9 +162,9 @@ Deno.serve(async (req) =>
                     query =
                     {
                         address: kiosk_address,
-                        price_rate: price_rate.toFixed(2),
-                        price_min: price_min.toFixed(2),
-                        price_max: price_max.toFixed(2),
+                        price_rate: parseFloat(price_rate).toFixed(2),
+                        price_min: parseFloat(price_min).toFixed(2),
+                        price_max: parseFloat(price_max).toFixed(2),
                         is_available: availability
                     };
                 }
@@ -173,16 +173,16 @@ Deno.serve(async (req) =>
                     query =
                     {
                         address: kiosk_address,
-                        price_rate: price_rate.toFixed(2),
+                        price_rate: parseFloat(price_rate.toFixed(2)),
                         is_available: availability
                     };
                 }
 
-                const { data: kioskData, error: kioskError } = await supabaseAdminKiosks2.from("kiosks")
+                const { data: _kioskData, error: kioskError } = await supabaseAdminKiosks2.from("kiosks")
                                                                                          .update(query)
                                                                                          .eq("kiosk_id", kiosk_id);
 
-                if (kioskError || !kioskData)
+                if (kioskError)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -237,11 +237,11 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 3)
             {
-                const { data: kioskData, error: kioskError } = await supabaseAdminKiosks2.from("kiosks")
+                const { data: _kioskData, error: kioskError } = await supabaseAdminKiosks2.from("kiosks")
                                                                                          .delete()
                                                                                          .eq("kiosk_id", kiosk_id);
 
-                if (kioskError || !kioskData)
+                if (kioskError)
                 {
                     return new Response(JSON.stringify(
                     {

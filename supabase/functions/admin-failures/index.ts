@@ -5,7 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
-import { AdminFailureData } from "./model.ts";
+import { FailureJoinData, AdminFailureData } from "./model.ts";
 import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
@@ -106,22 +106,24 @@ Deno.serve(async (req) =>
             if (!owner_username && authData2?.role === "admin" && !search_string)
             {
                 const { data: failureData, error: failureError } = await supabaseAdminFailures.from("transactions")
-                                                                                              .select("user_id, \
-                                                                                                       kiosk_id, \
-                                                                                                       created_at, \
-                                                                                                       oil_weight, \
-                                                                                                       price, \
-                                                                                                       status_code, \
-                                                                                                       accounts!acc_id( \
-                                                                                                           full_name, \
-                                                                                                           phone_number)")
+                                                                                              .select(`user_id,
+                                                                                                       kiosk_id,
+                                                                                                       created_at,
+                                                                                                       oil_weight,
+                                                                                                       price,
+                                                                                                       status_code,
+                                                                                                       accounts!acc_id(
+                                                                                                           legacy_id,
+                                                                                                           full_name,
+                                                                                                           phone_number)`)
                                                                                               .gt("status_code", 0)
                                                                                               .order("created_at",
                                                                                               {
                                                                                                   ascending: false 
                                                                                               })
                                                                                               .range(parseInt(skip),
-                                                                                                     parseInt(limit));
+                                                                                                     parseInt(limit))
+                                                                                              .overrideTypes<FailureJoinData []>();
 
                 if (failureError || !failureData)
                 {
@@ -143,10 +145,10 @@ Deno.serve(async (req) =>
                         response.push(
                         {
                             timestamp: failureData[index]?.created_at,
-                            user_id: failureData[index]?.user_id,
+                            user_id: failureData[index]?.accounts?.legacy_id ?? "",
                             kiosk_id: failureData[index]?.kiosk_id,
-                            fullname: failureData[index]?.accounts?.[0]?.full_name,
-                            phone_number: failureData[index]?.accounts?.[0]?.phone_number,
+                            fullname: failureData[index]?.accounts?.full_name ?? "",
+                            phone_number: failureData[index]?.accounts?.phone_number ?? "",
                             oil_weight: failureData[index]?.oil_weight,
                             price: failureData[index]?.price,
                             failure_code: failureData[index]?.status_code
@@ -180,7 +182,8 @@ Deno.serve(async (req) =>
                                                                                                   ascending: false 
                                                                                               })
                                                                                               .range(parseInt(skip),
-                                                                                                     parseInt(limit));
+                                                                                                     parseInt(limit))
+                                                                                              .overrideTypes<FailureJoinData []>();
 
                 if (failureError || !failureData)
                 {
@@ -204,8 +207,8 @@ Deno.serve(async (req) =>
                             timestamp: failureData[index]?.created_at,
                             user_id: failureData[index]?.user_id,
                             kiosk_id: failureData[index]?.kiosk_id,
-                            fullname: failureData[index]?.accounts?.[0]?.full_name,
-                            phone_number: failureData[index]?.accounts?.[0]?.phone_number,
+                            fullname: failureData[index]?.accounts?.full_name ?? "",
+                            phone_number: failureData[index]?.accounts?.phone_number ?? "",
                             oil_weight: failureData[index]?.oil_weight,
                             price: failureData[index]?.price,
                             failure_code: failureData[index]?.status_code
@@ -276,7 +279,8 @@ Deno.serve(async (req) =>
                                                                                                   ascending: false
                                                                                               })
                                                                                               .range(parseInt(skip),
-                                                                                                     parseInt(limit));
+                                                                                                     parseInt(limit))
+                                                                                              .overrideTypes<FailureJoinData []>();
 
 
                 if (failureError || !failureData)
@@ -302,8 +306,8 @@ Deno.serve(async (req) =>
                             timestamp: failureData[index]?.created_at,
                             user_id: failureData[index]?.user_id,
                             kiosk_id: failureData[index]?.kiosk_id,
-                            fullname: failureData[index]?.accounts?.[0]?.full_name,
-                            phone_number: failureData[index]?.accounts?.[0]?.phone_number,
+                            fullname: failureData[index]?.accounts?.full_name ?? "",
+                            phone_number: failureData[index]?.accounts?.phone_number ?? "",
                             oil_weight: failureData[index]?.oil_weight,
                             price: failureData[index]?.price,
                             failure_code: failureData[index]?.status_code
@@ -378,7 +382,8 @@ Deno.serve(async (req) =>
                                                                                                   ascending: false 
                                                                                               })
                                                                                               .range(parseInt(skip),
-                                                                                                     parseInt(limit));
+                                                                                                     parseInt(limit))
+                                                                                              .overrideTypes<FailureJoinData []>();
 
                 if (failureError || !failureData)
                 {
@@ -402,8 +407,8 @@ Deno.serve(async (req) =>
                             timestamp: failureData[index]?.created_at,
                             user_id: failureData[index]?.user_id,
                             kiosk_id: failureData[index]?.kiosk_id,
-                            fullname: failureData[index]?.accounts?.[0]?.full_name,
-                            phone_number: failureData[index]?.accounts?.[0]?.phone_number,
+                            fullname: failureData[index]?.accounts?.full_name ?? "",
+                            phone_number: failureData[index]?.accounts?.phone_number ?? "",
                             oil_weight: failureData[index]?.oil_weight,
                             price: failureData[index]?.price,
                             failure_code: failureData[index]?.status_code

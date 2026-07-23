@@ -191,15 +191,15 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 1)
             {
-                const { data: accountData, error: accountError } = await supabaseAdminOwners2.from("accounts")
-                                                                                             .update(
-                                                                                             {
-                                                                                                 full_name: owner_fullname,
-                                                                                                 address: owner_address
-                                                                                             })
-                                                                                             .eq("legacy_id", owner_id);
+                const { data: _accountData, error: accountError } = await supabaseAdminOwners2.from("accounts")
+                                                                                              .update(
+                                                                                              {
+                                                                                                  full_name: owner_fullname,
+                                                                                                  address: owner_address
+                                                                                              })
+                                                                                              .eq("legacy_id", owner_id);
 
-                if (accountError || !accountData)
+                if (accountError)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -226,10 +226,48 @@ Deno.serve(async (req) =>
             else if (req_id === 2 && authData2?.role === "admin")
             {
                 const { data: accountData, error: accountError } = await supabaseAdminOwners2.from("accounts")
-                                                                                             .delete()
-                                                                                             .eq("legacy_id", owner_id);
+                                                                                             .select("acc_id")
+                                                                                             .eq("legacy_id", owner_id)
+                                                                                             .single();
 
-                if (accountError || !accountData)
+                if (accountError)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const { data: _accountData2, error: accountError2 } = await supabaseAdminOwners2.from("accounts")
+                                                                                                .delete()
+                                                                                                .eq("legacy_id", owner_id);
+
+                if (accountError2)
+                {
+                    return new Response(JSON.stringify(
+                    {
+                        status: "Error",
+                        message: "Data not found" 
+                    }),
+                    {
+                        status: 404,
+                        headers: corsHeaders
+                    });
+                }
+
+                const supabaseSystemOwners = createClient(
+                    Deno.env.get("SUPABASE_URL") ?? "",
+                    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+                );
+
+                const { data: _authData, error: authError } = await supabaseSystemOwners.auth.admin.deleteUser(accountData.acc_id);
+
+                if (authError)
                 {
                     return new Response(JSON.stringify(
                     {

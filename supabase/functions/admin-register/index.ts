@@ -17,7 +17,7 @@ Deno.serve(async (req) =>
         });
     }
 
-    const supabaseUsersRegister = createClient(
+    const supabaseAdminRegister = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
@@ -41,7 +41,7 @@ Deno.serve(async (req) =>
                 });
             }
 
-            const { data: registerData, error: registerError } = await supabaseUsersRegister.auth.admin.createUser(
+            const { data: registerData, error: registerError } = await supabaseAdminRegister.auth.admin.createUser(
             {
                 email,
                 password,

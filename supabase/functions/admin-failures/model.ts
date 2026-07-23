@@ -1,3 +1,19 @@
+interface FailureJoinData
+{
+    user_id: string;
+    kiosk_id: string;
+    created_at: Date;
+    oil_weight: number;
+    price: number;
+    status_code: number;
+    accounts:
+    {
+        legacy_id: string;
+        full_name: string;
+        phone_number: string;
+    } | null;
+}
+
 interface AdminFailureData
 {
     timestamp: Date;
@@ -10,4 +26,4 @@ interface AdminFailureData
     failure_code: number;
 }
 
-export type { AdminFailureData };
+export type { FailureJoinData, AdminFailureData };

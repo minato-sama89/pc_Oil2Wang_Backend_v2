@@ -149,9 +149,9 @@ Deno.serve(async (req) =>
                                                                                                             {
                                                                                                                 user_id: accountData.acc_id,
                                                                                                                 kiosk_id: kiosk_id,
-                                                                                                                oil_weight: oil_weight.toFixed(4),
-                                                                                                                price: (Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2),
-                                                                                                                status_code: status_code
+                                                                                                                oil_weight: parseFloat(parseFloat(oil_weight).toFixed(4)),
+                                                                                                                price: parseFloat((parseFloat(oil_weight) * parseFloat(kioskData.price_rate)).toFixed(2)),
+                                                                                                                status_code: parseInt(status_code)
                                                                                                             });
 
                 if (transactionError)
@@ -170,8 +170,8 @@ Deno.serve(async (req) =>
                 const { data: _accountData2, error: accountError2 } = await supabaseAdminTransactions2.from("accounts")
                                                                                                       .update(
                                                                                                       {
-                                                                                                          accumulated_weight: accountData.accumulated_weight + Number(oil_weight.toFixed(4)),
-                                                                                                          accumulated_credit: accountData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                          accumulated_weight: accountData.accumulated_weight + parseFloat(parseFloat(oil_weight).toFixed(4)),
+                                                                                                          accumulated_credit: accountData.accumulated_credit + parseFloat((parseFloat(oil_weight) * parseFloat(kioskData.price_rate)).toFixed(2)),
                                                                                                           transaction_freq: accountData.transaction_freq + 1
                                                                                                       })
                                                                                                       .eq("acc_id", accountData.acc_id);
@@ -192,8 +192,8 @@ Deno.serve(async (req) =>
                 const { data: _kioskData2, error: kioskError2 } = await supabaseAdminTransactions2.from("kiosks")
                                                                                                   .update(
                                                                                                   {
-                                                                                                      accumulated_weight: kioskData.accumulated_weight + Number(oil_weight.toFixed(4)),
-                                                                                                      accumulated_credit: kioskData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                      accumulated_weight: kioskData.accumulated_weight + parseFloat(parseFloat(oil_weight).toFixed(4)),
+                                                                                                      accumulated_credit: kioskData.accumulated_credit + parseFloat((parseFloat(oil_weight) * parseFloat(kioskData.price_rate)).toFixed(2)),
                                                                                                       transaction_freq: kioskData.transaction_freq + 1
                                                                                                   })
                                                                                                   .eq("kiosk_id", kiosk_id);
@@ -224,14 +224,17 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 1)
             {
+                const datetime_ms = Date.parse(timestamp);
                 const { data: _transactionData, error: transactionError } = await supabaseAdminTransactions2.from("transactions")
                                                                                                             .update(
                                                                                                             {
-                                                                                                                oil_weight: oil_weight.toFixed(4),
-                                                                                                                price: price.toFixed(2),
-                                                                                                                status_code: status_code
+                                                                                                                oil_weight: parseFloat(parseFloat(oil_weight).toFixed(4)),
+                                                                                                                price: parseFloat(parseFloat(price).toFixed(2)),
+                                                                                                                status_code: parseInt(status_code)
                                                                                                             })
-                                                                                                            .eq("user_id", accountData.acc_id);
+                                                                                                            .eq("user_id", accountData.acc_id)
+                                                                                                            .gte("created_at", new Date(Math.floor(datetime_ms / 1000) * 1000).toISOString())
+                                                                                                            .lte("created_at", new Date(Math.ceil(datetime_ms / 1000) * 1000).toISOString());
 
                 if (transactionError)
                 {
@@ -249,8 +252,8 @@ Deno.serve(async (req) =>
                 const { data: _accountData2, error: accountError2 } = await supabaseAdminTransactions2.from("accounts")
                                                                                                       .update(
                                                                                                       {
-                                                                                                          accumulated_weight: accountData.accumulated_weight + Number(inc_weight.toFixed(4)),
-                                                                                                          accumulated_credit: accountData.accumulated_credit + Number(inc_price.toFixed(2))
+                                                                                                          accumulated_weight: accountData.accumulated_weight + parseFloat(parseFloat(inc_weight).toFixed(4)),
+                                                                                                          accumulated_credit: accountData.accumulated_credit + parseFloat(parseFloat(inc_price).toFixed(2))
                                                                                                       })
                                                                                                       .eq("acc_id", accountData.acc_id);
 
@@ -270,8 +273,8 @@ Deno.serve(async (req) =>
                 const { data: _kioskData2, error: kioskError2 } = await supabaseAdminTransactions2.from("kiosks")
                                                                                                   .update(
                                                                                                   {
-                                                                                                      accumulated_weight: kioskData.accumulated_weight + Number(inc_weight.toFixed(4)),
-                                                                                                      accumulated_credit: kioskData.accumulated_credit + Number(inc_price.toFixed(2))
+                                                                                                      accumulated_weight: kioskData.accumulated_weight + parseFloat(parseFloat(inc_weight).toFixed(4)),
+                                                                                                      accumulated_credit: kioskData.accumulated_credit + parseFloat(parseFloat(inc_price).toFixed(2))
                                                                                                   })
                                                                                                   .eq("kiosk_id", kiosk_id);
 
@@ -301,13 +304,16 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 2)
             {
+                const datetime_ms = Date.parse(timestamp);
                 const { data: _transactionData, error: transactionError } = await supabaseAdminTransactions2.from("transactions")
                                                                                                             .delete()
                                                                                                             .match(
                                                                                                             {
                                                                                                                 user_id: accountData.acc_id,
-                                                                                                                created_at: timestamp
-                                                                                                            });
+                                                                                                                status_code: 0
+                                                                                                            })
+                                                                                                            .gte("created_at", new Date(Math.floor(datetime_ms / 1000) * 1000).toISOString())
+                                                                                                            .lte("created_at", new Date(Math.ceil(datetime_ms / 1000) * 1000).toISOString());
 
                 if (transactionError)
                 {
@@ -325,8 +331,8 @@ Deno.serve(async (req) =>
                 const { data: _accountData2, error: accountError2 } = await supabaseAdminTransactions2.from("accounts")
                                                                                                       .update(
                                                                                                       {
-                                                                                                          accumulated_weight: accountData.accumulated_weight - Number(oil_weight.toFixed(4)),
-                                                                                                          accumulated_credit: accountData.accumulated_credit - Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                          accumulated_weight: accountData.accumulated_weight - parseFloat(parseFloat(oil_weight).toFixed(4)),
+                                                                                                          accumulated_credit: accountData.accumulated_credit - parseFloat((parseFloat(oil_weight) * parseFloat(kioskData.price_rate)).toFixed(2)),
                                                                                                           transaction_freq: accountData.transaction_freq - 1
                                                                                                       })
                                                                                                       .eq("acc_id", accountData.acc_id);
@@ -347,8 +353,8 @@ Deno.serve(async (req) =>
                 const { data: _kioskData2, error: kioskError2 } = await supabaseAdminTransactions2.from("kiosks")
                                                                                                   .update(
                                                                                                   {
-                                                                                                      accumulated_weight: kioskData.accumulated_weight - Number(oil_weight.toFixed(4)),
-                                                                                                      accumulated_credit: kioskData.accumulated_credit - Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                      accumulated_weight: kioskData.accumulated_weight - parseFloat(parseFloat(oil_weight).toFixed(4)),
+                                                                                                      accumulated_credit: kioskData.accumulated_credit - parseFloat((parseFloat(oil_weight) * parseFloat(kioskData.price_rate)).toFixed(2)),
                                                                                                       transaction_freq: kioskData.transaction_freq - 1
                                                                                                   })
                                                                                                   .eq("kiosk_id", kiosk_id);

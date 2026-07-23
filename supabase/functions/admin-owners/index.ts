@@ -104,20 +104,20 @@ Deno.serve(async (req) =>
 
             if (owner_username.length === 0 && authData2?.role === "admin")
             {
-                const { data: ownerData, error: ownerError } = await supabaseAdminOwners.from("accounts")
-                                                                                        .select("username, \
-                                                                                                 acc_id, \
-                                                                                                 full_name, \
-                                                                                                 address")
-                                                                                        .eq("role", "owner")
-                                                                                        .order("legacy_id",
-                                                                                        {
-                                                                                            ascending: true 
-                                                                                        })
-                                                                                        .range(parseInt(skip),
-                                                                                               parseInt(limit));
+                const { data: accountData, error: accountError } = await supabaseAdminOwners.from("accounts")
+                                                                                            .select("username, \
+                                                                                                     legacy_id, \
+                                                                                                     full_name, \
+                                                                                                     address")
+                                                                                            .eq("role", "owner")
+                                                                                            .order("legacy_id",
+                                                                                            {
+                                                                                                ascending: true 
+                                                                                            })
+                                                                                            .range(parseInt(skip),
+                                                                                                   parseInt(limit));
 
-                if (ownerError || !ownerData)
+                if (accountError || !accountData)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -132,14 +132,14 @@ Deno.serve(async (req) =>
                 {
                     const response: AdminOwnerData [] = [];
 
-                    for (let index = 0; index <= ownerData.length - 1; index++)
+                    for (let index = 0; index <= accountData.length - 1; index++)
                     {
                         response.push(
                         {
-                            owner_username: ownerData[index]?.username,
-                            owner_id: ownerData[index]?.acc_id,
-                            owner_fullname: ownerData[index]?.full_name,
-                            owner_address: ownerData[index]?.address
+                            owner_username: accountData[index]?.username,
+                            owner_id: accountData[index]?.legacy_id,
+                            owner_fullname: accountData[index]?.full_name,
+                            owner_address: accountData[index]?.address
                         });
                     }
 
@@ -151,16 +151,16 @@ Deno.serve(async (req) =>
             }
             else if (owner_username.length !== 0 && authData2?.role === "owner")
             {
-                const { data: ownerData, error: ownerError } = await supabaseAdminOwners.from("accounts")
-                                                                                        .select("username, \
-                                                                                                 legacy_id, \
-                                                                                                 full_name, \
-                                                                                                 address")
-                                                                                        .eq("username", owner_username)
-                                                                                        .single();
+                const { data: accountData, error: accountError } = await supabaseAdminOwners.from("accounts")
+                                                                                            .select("username, \
+                                                                                                     legacy_id, \
+                                                                                                     full_name, \
+                                                                                                     address")
+                                                                                            .eq("username", owner_username)
+                                                                                            .single();
 
 
-                if (ownerError || !ownerData)
+                if (accountError || !accountData)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -176,10 +176,10 @@ Deno.serve(async (req) =>
                 {
                     const response: AdminOwnerData =
                     {
-                        owner_username: ownerData.username,
-                        owner_id: ownerData.legacy_id,
-                        owner_fullname: ownerData.full_name,
-                        owner_address: ownerData.address
+                        owner_username: accountData.username,
+                        owner_id: accountData.legacy_id,
+                        owner_fullname: accountData.full_name,
+                        owner_address: accountData.address
                     };
 
                     return new Response(JSON.stringify(response),

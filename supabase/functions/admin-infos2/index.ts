@@ -137,18 +137,18 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 1)
             {
-                const { data: infoData, error: infoError } = await supabaseAdminInfos.from("infos")
-                                                                                     .update(
-                                                                                     {
-                                                                                         title: title,
-                                                                                         message: message,
-                                                                                         starts_at: starts_at,
-                                                                                         expires_at: expires_at,
-                                                                                         target_role: target_role
-                                                                                     })
-                                                                                     .eq("created_at", created_at);
+                const { data: _infoData, error: infoError } = await supabaseAdminInfos.from("infos")
+                                                                                      .update(
+                                                                                      {
+                                                                                          title: title,
+                                                                                          message: message,
+                                                                                          starts_at: starts_at,
+                                                                                          expires_at: expires_at,
+                                                                                          target_role: target_role
+                                                                                      })
+                                                                                      .eq("created_at", created_at);
 
-                if (infoError || !infoData)
+                if (infoError)
                 {
                     return new Response(JSON.stringify(
                     {
@@ -172,11 +172,11 @@ Deno.serve(async (req) =>
             }
             else if (req_id === 2)
             {
-                const { data: infoData, error: infoError } = await supabaseAdminInfos.from("infos")
-                                                                                     .delete()
-                                                                                     .eq("created_at", created_at);
+                const { data: _infoData, error: infoError } = await supabaseAdminInfos.from("infos")
+                                                                                      .delete()
+                                                                                      .eq("created_at", created_at);
 
-                if (infoError || !infoData)
+                if (infoError)
                 {
                     return new Response(JSON.stringify(
                     {

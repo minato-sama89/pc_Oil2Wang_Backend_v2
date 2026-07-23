@@ -323,9 +323,16 @@ Deno.serve(async (req) =>
                     });
                 }
 
+                const datetime_ms = Date.parse(timestamp);
                 const { data: _transactionData2, error: transactionError2 } = await supabaseAdminFailures2.from("transactions")
                                                                                                           .delete()
-                                                                                                          .eq("user_id", accountData.acc_id);
+                                                                                                          .match(
+                                                                                                          {
+                                                                                                              user_id: accountData.acc_id,
+                                                                                                              status_code: 1
+                                                                                                          })
+                                                                                                          .gte("created_at", new Date(Math.floor(datetime_ms / 1000) * 1000).toISOString())
+                                                                                                          .lte("created_at", new Date(Math.ceil(datetime_ms / 1000) * 1000).toISOString());
 
                 if (transactionError2)
                 {
