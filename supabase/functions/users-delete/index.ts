@@ -153,12 +153,12 @@ Deno.serve(async (req) =>
             }
             else
             {
-                const supabaseAdminDelete = createClient(
+                const supabaseSystemDelete = createClient(
                     Deno.env.get("SUPABASE_URL") ?? "",
                     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
                 );
 
-                const { data: deleteData, error: deleteError } = await supabaseAdminDelete.auth.admin.deleteUser(accountData.acc_id);
+                const { data: deleteData, error: deleteError } = await supabaseSystemDelete.auth.admin.deleteUser(accountData.acc_id);
 
                 if (deleteError || !deleteData)
                 {

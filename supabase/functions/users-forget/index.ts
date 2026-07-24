@@ -17,80 +17,10 @@ Deno.serve(async (req) =>
         });
     }
 
-    const authHeader = req.headers.get("Authorization");
-
-    if (!authHeader || !authHeader.startsWith("Bearer "))
-    {
-        return new Response(JSON.stringify(
-        {
-            status: "Error",
-            message: "Missing or invalid authorization header"
-        }),
-        {
-            status: 401,
-            headers: corsHeaders
-        });
-    }
-
     const supabaseUsersForget = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-        {
-            global:
-            {
-                headers:
-                {
-                    Authorization: authHeader
-                }
-            }
-        }
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
-
-    const { data: authData, error: authError } = await supabaseUsersForget.auth.getUser(authHeader.split(" ")[1]);
-
-    if (authError || !authData)
-    {
-        return new Response(JSON.stringify(
-        {
-            status: "Error",
-            message: "Invalid or expired token"
-        }),
-        {
-            status: 401,
-            headers: corsHeaders
-        });
-    }
-
-    const { data: authData2, error: authError2 } = await supabaseUsersForget.from("accounts")
-                                                                            .select("role")
-                                                                            .eq("acc_id", authData.user.id)
-                                                                            .single();
-
-    if (authError2 || !authData2)
-    {
-        return new Response(JSON.stringify(
-        {
-            status: "Error",
-            message: "Account not found"
-        }),
-        {
-            status: 403,
-            headers: corsHeaders
-        });
-    }
-
-    if (authData2?.role !== "user")
-    {
-        return new Response(JSON.stringify(
-        {
-            status: "Error",
-            message: "Access forbidden"
-        }),
-        {
-            status: 403,
-            headers: corsHeaders
-        });
-    }
 
     try
     {
