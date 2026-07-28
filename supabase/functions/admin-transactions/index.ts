@@ -278,7 +278,7 @@ Deno.serve(async (req) =>
                                                                                                                        phone_number,
                                                                                                                        bank_accno,
                                                                                                                        bank_name)`)
-                                                                                                          .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                                                                                          .in("kiosk_id", kioskData.map((data) => data.kiosk_id))
                                                                                                           .eq("status_code", 0)
                                                                                                           .order("created_at",
                                                                                                           {
@@ -378,7 +378,7 @@ Deno.serve(async (req) =>
                                                                                                                        phone_number, \
                                                                                                                        bank_accno, \
                                                                                                                        bank_name)")
-                                                                                                          .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                                                                                          .in("kiosk_id", kioskData.map((data) => data.kiosk_id))
                                                                                                           .eq("status_code", 0)
                                                                                                           .or("accounts!acc_id.legacy_id.ilike.%" + search_string + "%" + 
                                                                                                               ",accounts!acc_id.full_name.ilike.%" + search_string + "%")

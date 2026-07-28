@@ -267,7 +267,7 @@ Deno.serve(async (req) =>
                                           count: "exact",
                                           head: true
                                       })
-                                      .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                      .in("kiosk_id", kioskData.map((data) => data.kiosk_id))
                                       .eq("status_code", 0),
                     supabaseAdminStats.from("transactions")
                                       .select("*",
@@ -275,7 +275,7 @@ Deno.serve(async (req) =>
                                           count: "exact",
                                           head: true
                                       })
-                                      .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                      .in("kiosk_id", kioskData.map((data) => data.kiosk_id))
                                       .gt("status_code", 0)
                 ]);
 

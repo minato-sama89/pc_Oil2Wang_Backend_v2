@@ -1,2 +1,6 @@
 {
+  "imports": {
+    "@supabase/supabase-js": "jsr:@supabase/supabase-js@2.49.4",
+    "axios": "npm:axios@1.8.2"
+  }
 }

@@ -272,7 +272,7 @@ Deno.serve(async (req) =>
                                                                                                        accounts!acc_id( \
                                                                                                            full_name, \
                                                                                                            phone_number)")
-                                                                                              .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                                                                              .in("kiosk_id", kioskData.map((data) => data.kiosk_id))
                                                                                               .gt("status_code", 0)
                                                                                               .order("created_at",
                                                                                               {
@@ -373,7 +373,7 @@ Deno.serve(async (req) =>
                                                                                                            legacy_id, \
                                                                                                            full_name, \
                                                                                                            phone_number)")
-                                                                                              .in("kiosk_id", kioskData.map(data => data.kiosk_id))
+                                                                                              .in("kiosk_id", kioskData.map((data) => data.kiosk_id))
                                                                                               .gt("status_code", 0)
                                                                                               .or("accounts!acc_id.legacy_id.ilike.%" + search_string + "%" + 
                                                                                                   ",accounts!acc_id.full_name.ilike.%" + search_string + "%")

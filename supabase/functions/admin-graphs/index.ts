@@ -218,7 +218,7 @@ Deno.serve(async (req) =>
 
                 const { data: transactionData, error: transactionError } = await supabaseAdminGraphs.from("transactions")
                                                                                                     .select("created_at")
-                                                                                                    .in("kiosk_id", kioskData.map(data => data.kiosk_id));
+                                                                                                    .in("kiosk_id", kioskData.map((data) => data.kiosk_id));
 
                 if (transactionError || !transactionData)
                 {
