@@ -65,12 +65,11 @@ Deno.serve(async (req) =>
             }
 
             const { data: _kioskData2, error: kioskError2 } = await supabaseKiosksInit.from("kiosks")
-                                                                                     .update(
-                                                                                     {
-                                                                                        pair_id: accountData.acc_id
-                                                                                     })
-                                                                                     .eq("kiosk_id", kiosk_id);
-
+                                                                                      .update(
+                                                                                      {
+                                                                                         pair_id: accountData.acc_id
+                                                                                      })
+                                                                                      .eq("kiosk_id", kiosk_id);
 
             if (kioskError2)
             {

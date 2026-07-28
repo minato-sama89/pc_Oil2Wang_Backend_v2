@@ -94,8 +94,8 @@ Deno.serve(async (req) =>
                                                                                                 {
                                                                                                     user_id: accountData.acc_id,
                                                                                                     kiosk_id: kiosk_id,
-                                                                                                    oil_weight: Number(oil_weight.toFixed(4)),
-                                                                                                    price: Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                    oil_weight: parseFloat(oil_weight.toFixed(4)),
+                                                                                                    price: parseFloat((oil_weight * kioskData.price_rate).toFixed(2)),
                                                                                                     status_code: status_code
                                                                                                 });
 
@@ -118,7 +118,7 @@ Deno.serve(async (req) =>
                                                                                               .update(
                                                                                               {
                                                                                                   accumulated_weight: accountData.accumulated_weight + oil_weight,
-                                                                                                  accumulated_credit: accountData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                                  accumulated_credit: accountData.accumulated_credit + parseFloat((oil_weight * kioskData.price_rate).toFixed(2)),
                                                                                                   transaction_freq: accountData.transaction_freq + 1
                                                                                               })
                                                                                               .eq("legacy_id", user_id);
@@ -140,7 +140,7 @@ Deno.serve(async (req) =>
                                                                                           .update(
                                                                                           {
                                                                                               accumulated_weight: kioskData.accumulated_weight + oil_weight,
-                                                                                              accumulated_credit: kioskData.accumulated_credit + Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                                                              accumulated_credit: kioskData.accumulated_credit + parseFloat((oil_weight * kioskData.price_rate).toFixed(2)),
                                                                                               transaction_freq: kioskData.transaction_freq + 1
                                                                                           })
                                                                                           .eq("kiosk_id", kiosk_id);
@@ -161,8 +161,8 @@ Deno.serve(async (req) =>
                 {
                     await notifyKioskTransaction(kiosk_id,
                                                  user_id,
-                                                 Number(oil_weight.toFixed(4)),
-                                                 Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                 parseFloat(oil_weight.toFixed(4)),
+                                                 parseFloat((oil_weight * kioskData.price_rate).toFixed(2)),
                                                  status_code);
 
                     return new Response(JSON.stringify(
@@ -219,8 +219,8 @@ Deno.serve(async (req) =>
 
                 const response = await notifyKioskTransaction(kiosk_id,
                                                               user_id,
-                                                              Number(oil_weight.toFixed(4)),
-                                                              Number((Number(oil_weight.toFixed(4)) * kioskData.price_rate).toFixed(2)),
+                                                              parseFloat(oil_weight.toFixed(4)),
+                                                              parseFloat((oil_weight * kioskData.price_rate).toFixed(2)),
                                                               status_code);
 
                 if (response)
