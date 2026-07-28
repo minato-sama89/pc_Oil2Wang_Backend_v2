@@ -5,6 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 
 import { createClient } from "@supabase/supabase-js";
+import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
 {
@@ -12,16 +13,11 @@ Deno.serve(async (req) =>
     {
         return new Response("OK",
         {
-            headers:
-            {
-                "Access-Control-Allow-Origin": "*"
-            }
+            headers: corsHeaders
         });
     }
 
-    const { username, password } = await req.json();
-
-    const supabaseLogin = createClient(
+    const supabaseUsersLogin = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
@@ -30,6 +26,8 @@ Deno.serve(async (req) =>
     {
         if (req.method === "POST")
         {
+            const { username, password } = await req.json();
+
             if (!username || !password)
             {
                 return new Response(JSON.stringify(
@@ -38,15 +36,19 @@ Deno.serve(async (req) =>
                     message: "Variables not found"
                 }),
                 {
-                    status: 400
+                    status: 400,
+                    headers: corsHeaders
                 });
             }
 
-            const { data: accountData, error: accountError } = await supabaseLogin.from("accounts")
-                                                                                  .select("email")
-                                                                                  .eq("username", username)
-                                                                                  .eq("role", "user")
-                                                                                  .single();
+            const { data: accountData, error: accountError } = await supabaseUsersLogin.from("accounts")
+                                                                                       .select("email")
+                                                                                       .match(
+                                                                                       {
+                                                                                           username: username,
+                                                                                           role: "user"
+                                                                                       })
+                                                                                       .single();
 
             if (accountError || !accountData)
             {
@@ -56,11 +58,12 @@ Deno.serve(async (req) =>
                     message: "Invalid username or password"
                 }),
                 {
-                    status: 401
+                    status: 401,
+                    headers: corsHeaders
                 });
             }
 
-            const { data: loginData, error: loginError } = await supabaseLogin.auth.signInWithPassword(
+            const { data: loginData, error: loginError } = await supabaseUsersLogin.auth.signInWithPassword(
             {
                 email: accountData.email,
                 password: password
@@ -74,14 +77,16 @@ Deno.serve(async (req) =>
                     message: "Invalid username or password" 
                 }),
                 {
-                    status: 401
+                    status: 401,
+                    headers: corsHeaders
                 });
             }
             else
             {
                 return new Response(JSON.stringify(loginData),
                 {
-                    status: 200
+                    status: 200,
+                    headers: corsHeaders
                 });
             }
         }
@@ -93,7 +98,8 @@ Deno.serve(async (req) =>
                 message: "Invalid HTTP/S method"
             }),
             {
-                status: 405
+                status: 405,
+                headers: corsHeaders
             });
         }
     }
@@ -104,10 +110,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: error.message,
+                message: error.message
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
         else
@@ -115,10 +122,11 @@ Deno.serve(async (req) =>
             return new Response(JSON.stringify(
             {
                 status: "Error",
-                message: "Unknown Error",
+                message: "Unknown Error"
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
     }

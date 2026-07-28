@@ -6,6 +6,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { SyncData, SyncDataEnd } from "./model.ts";
+import { corsHeaders } from "./headers.ts";
 
 Deno.serve(async (req) =>
 {
@@ -13,32 +14,99 @@ Deno.serve(async (req) =>
     {
         return new Response("OK",
         {
-            headers:
-            {
-                "Access-Control-Allow-Origin": "*"
-            }
+            headers: corsHeaders
         });
     }
 
-    const url = new URL(req.url);
-    const req_id = parseInt(url.searchParams.get("id") ?? "0");
-    const user_id = parseInt(url.searchParams.get("appid") ?? "0");
+    const authHeader = req.headers.get("Authorization");
 
-    const supabaseSync = createClient(
+    if (!authHeader || !authHeader.startsWith("Bearer "))
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Missing or invalid authorization header"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const supabaseUsersSync = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+        Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+        {
+            global:
+            {
+                headers:
+                {
+                    Authorization: authHeader
+                }
+            }
+        }
     );
+
+    const { data: authData, error: authError } = await supabaseUsersSync.auth.getUser(authHeader.split(" ")[1]);
+
+    if (authError || !authData)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Invalid or expired token"
+        }),
+        {
+            status: 401,
+            headers: corsHeaders
+        });
+    }
+
+    const { data: authData2, error: authError2 } = await supabaseUsersSync.from("accounts")
+                                                                          .select("role")
+                                                                          .eq("acc_id", authData.user.id)
+                                                                          .single();
+
+    if (authError2 || !authData2)
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Account not found"
+        }),
+        {
+            status: 403,
+            headers: corsHeaders
+        });
+    }
+
+    if (authData2?.role !== "user")
+    {
+        return new Response(JSON.stringify(
+        {
+            status: "Error",
+            message: "Access forbidden"
+        }),
+        {
+            status: 403,
+            headers: corsHeaders
+        });
+    }
 
     try
     {
         if (req.method === "GET")
         {
-            const { data: kioskData, error: kioskError } = await supabaseSync.from("kiosks")
-                                                                             .select("kiosk_id, pair_id, sensor_data")
-                                                                             .eq("pair_id", user_id)
-                                                                             .single()
+            const url = new URL(req.url);
+            const req_id = parseInt(url.searchParams.get("id") ?? "0");
+            const user_id = url.searchParams.get("appid") ?? "";
 
-            if (kioskError || !kioskData)
+            const { data: accountData, error: accountError } = await supabaseUsersSync.from("accounts")
+                                                                                      .select("legacy_id, acc_id")
+                                                                                      .eq("legacy_id", user_id)
+                                                                                      .single();
+
+            if (accountError || !accountData)
             {
                 return new Response(JSON.stringify(
                 {
@@ -46,25 +114,19 @@ Deno.serve(async (req) =>
                     message: "Data not found"
                 }),
                 {
-                    status: 404
+                    status: 404,
+                    headers: corsHeaders
                 });
             }
-            
-            if ((kioskData !== null) && (kioskData.pair_id.length !== 0))
-            {
-                const response: SyncData =
-                {
-                    user_id: user_id,
-                    kiosk_id: kioskData.kiosk_id,
-                    oil_weight: kioskData.sensor_data["oil_weight"]
-                }
 
-                return new Response(JSON.stringify(response),
-                {
-                    status: 200
-                });
-            }
-            else if ((kioskData === null) || (kioskData.pair_id.length === 0))
+            const { data: kioskData, error: kioskError } = await supabaseUsersSync.from("kiosks")
+                                                                                  .select("kiosk_id, \
+                                                                                           pair_id, \
+                                                                                           weight_scale:sensor_data->>weight_scale")
+                                                                                  .eq("pair_id", accountData.acc_id)
+                                                                                  .single();
+
+            if (kioskError || !kioskData)
             {
                 if (req_id === 0)
                 {
@@ -75,20 +137,21 @@ Deno.serve(async (req) =>
 
                     return new Response(JSON.stringify(response),
                     {
-                        status: 200
+                        status: 200,
+                        headers: corsHeaders
                     });
                 }
                 else if (req_id === 1)
                 {
-                    const { data: transactionData, error: transactionError } = await supabaseSync.from("transactions")
-                                                                                                 .select("kiosk_id, \
-                                                                                                          created_at, \
-                                                                                                          oil_weight, \
-                                                                                                          price, \
-                                                                                                          status_code")
-                                                                                                 .eq("acc_id", user_id)
-                                                                                                 .order("created_at", { ascending: false })
-                                                                                                 .single();
+                    const { data: transactionData, error: transactionError } = await supabaseUsersSync.from("transactions")
+                                                                                                      .select("kiosk_id, \
+                                                                                                               created_at, \
+                                                                                                               oil_weight, \
+                                                                                                               price, \
+                                                                                                               status_code")
+                                                                                                      .eq("user_id", accountData.acc_id)
+                                                                                                      .order("created_at", { ascending: false })
+                                                                                                      .limit(1);
 
                     if (transactionError || !transactionData)
                     {
@@ -98,7 +161,8 @@ Deno.serve(async (req) =>
                             message: "Data not found"
                         }),
                         {
-                            status: 404
+                            status: 404,
+                            headers: corsHeaders
                         });
                     }
                     else
@@ -106,15 +170,16 @@ Deno.serve(async (req) =>
                         const response: SyncDataEnd =
                         {
                             user_id: user_id,
-                            kiosk_id: transactionData?.kiosk_id,
-                            oil_weight: transactionData?.oil_weight,
-                            price: transactionData?.price,
-                            failure: transactionData?.status_code
+                            kiosk_id: transactionData[0]?.kiosk_id,
+                            oil_weight: transactionData[0]?.oil_weight,
+                            price: transactionData[0]?.price,
+                            failure: transactionData[0]?.status_code
                         };
 
                         return new Response(JSON.stringify(response),
                         {
-                            status: 200
+                            status: 200,
+                            headers: corsHeaders
                         });
                     }
                 }
@@ -126,19 +191,24 @@ Deno.serve(async (req) =>
                         message: "Wrong parameter values given"
                     }),
                     {
-                        status: 422
+                        status: 422,
+                        headers: corsHeaders
                     });
                 }
             }
             else
             {
-                return new Response(JSON.stringify(
+                 const response: SyncData =
                 {
-                    status: "Error",
-                    message: "Wrong parameter values given"
-                }),
+                    user_id: user_id,
+                    kiosk_id: kioskData.kiosk_id,
+                    oil_weight: parseFloat(kioskData.weight_scale)
+                }
+
+                return new Response(JSON.stringify(response),
                 {
-                    status: 422
+                    status: 200,
+                    headers: corsHeaders
                 });
             }
         }
@@ -150,7 +220,8 @@ Deno.serve(async (req) =>
                 message: "Invalid HTTP/S method"
             }),
             {
-                status: 405
+                status: 405,
+                headers: corsHeaders
             });
         }
     }
@@ -164,7 +235,8 @@ Deno.serve(async (req) =>
                 message: error.message,
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
         else
@@ -175,7 +247,8 @@ Deno.serve(async (req) =>
                 message: "Unknown Error",
             }),
             {
-                status: 500
+                status: 500,
+                headers: corsHeaders
             });
         }
     }
