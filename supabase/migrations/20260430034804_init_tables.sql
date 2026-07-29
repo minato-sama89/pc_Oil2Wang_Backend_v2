@@ -65,7 +65,7 @@ CREATE TABLE public.infos (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     starts_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     expires_at TIMESTAMP WITH TIME ZONE,
-    target_role target_audience DEFAULT 'all'
+    target_role target_audience DEFAULT 'all',
     CONSTRAINT check_future_dates CHECK (starts_at >= created_at AND expires_at >= created_at)
 );
 
