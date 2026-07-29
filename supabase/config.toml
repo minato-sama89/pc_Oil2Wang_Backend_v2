@@ -516,3 +516,69 @@ entrypoint = "./functions/users-sync/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/users-sync/*.html" ]
+
+[functions.kiosk-gpio]
+enabled = true
+verify_jwt = false
+import_map = "./functions/kiosk-gpio/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/kiosk-gpio/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/kiosk-gpio/*.html" ]
+
+[functions.kiosk-status]
+enabled = true
+verify_jwt = false
+import_map = "./functions/kiosk-status/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/kiosk-status/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/kiosk-status/*.html" ]
+
+[functions.kiosk-init]
+enabled = true
+verify_jwt = false
+import_map = "./functions/kiosk-init/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/kiosk-init/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/kiosk-init/*.html" ]
+
+[functions.kiosk-scale]
+enabled = true
+verify_jwt = false
+import_map = "./functions/kiosk-scale/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/kiosk-scale/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/kiosk-scale/*.html" ]
+
+[functions.kiosk-save]
+enabled = true
+verify_jwt = false
+import_map = "./functions/kiosk-save/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/kiosk-save/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/kiosk-save/*.html" ]
+
+[functions.kiosk-end]
+enabled = true
+verify_jwt = false
+import_map = "./functions/kiosk-end/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/kiosk-end/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/kiosk-end/*.html" ]
