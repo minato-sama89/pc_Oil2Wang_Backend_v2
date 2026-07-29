@@ -18,22 +18,6 @@ Deno.serve(async (req) =>
         });
     }
 
-    const kioskHeader = req.headers.get("X-Kiosk-Token");
-    const userHeader = req.headers.get("X-User-Token");
-
-    if (!kioskHeader || !userHeader)
-    {
-        return new Response(JSON.stringify(
-        {
-            status: "Error",
-            message: "Missing or invalid authorization header"
-        }),
-        {
-            status: 401,
-            headers: corsHeaders
-        });
-    }
-
     const supabaseKiosksGPIO = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
@@ -76,7 +60,6 @@ Deno.serve(async (req) =>
                                                                                       })
                                                                                       .eq("kiosk_id", kiosk_id);
 
-            console.log(kioskError2);
             if (kioskError2)
             {
                 return new Response(JSON.stringify(
