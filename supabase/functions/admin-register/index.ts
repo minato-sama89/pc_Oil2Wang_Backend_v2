@@ -17,11 +17,7 @@ Deno.serve(async (req) =>
         });
     }
 
-<<<<<<< HEAD:supabase/functions/users-register/index.ts
-    const supabaseUsersRegister = createClient(
-=======
     const supabaseAdminRegister = createClient(
->>>>>>> OW-migration-admin-API:supabase/functions/admin-register/index.ts
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
@@ -45,11 +41,7 @@ Deno.serve(async (req) =>
                 });
             }
 
-<<<<<<< HEAD:supabase/functions/users-register/index.ts
-            const { data: registerData, error: registerError } = await supabaseUsersRegister.auth.admin.createUser(
-=======
             const { data: registerData, error: registerError } = await supabaseAdminRegister.auth.admin.createUser(
->>>>>>> OW-migration-admin-API:supabase/functions/admin-register/index.ts
             {
                 email,
                 password,
