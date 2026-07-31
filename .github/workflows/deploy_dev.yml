@@ -1,6 +1,11 @@
 name: CI/CD Pipeline - Supabase Edge Functions
 
 on:
+  pull_request:
+    branches:
+      - develop
+    types:
+      - closed
   workflow_dispatch:
 
 jobs:
@@ -9,14 +14,15 @@ jobs:
   # ==========================================
   test:
     name: Run CI Checks & Tests
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.2.2
 
       - name: Setup Deno Runtime
-        uses: denoland/setup-deno@v1
+        uses: denoland/setup-deno@v2
         with:
           deno-version: v1.x
 
@@ -27,10 +33,6 @@ jobs:
       # Step 1: Type check code for common data type mismatches
       - name: Type Check Code
         run: deno check supabase/functions/**/*.ts
-
-      # Step 3: Run all Deno unit tests
-      #- name: Run Unit Tests
-      #  run: deno test --allow-all supabase/functions
 
   # ==========================================
   # JOB 2: CONTINUOUS DELIVERY (CD)
